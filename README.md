@@ -1,32 +1,38 @@
 # MyRiad
 
 Reception desk for Riad Safir Marrakech
-CSC 3326 · org `riad-safir`
+CSC 3326 team project under org `riad-safir`
 
-Postgres holds the schema and booking rules
-FastAPI + Jinja serve the pages
-Tailwind CDN for styling
-Money is MAD only
+Repo: https://github.com/riad-safir/riad-safir-reception
+
+Stack:
+- PostgreSQL for schema views rules and sample data
+- FastAPI + Jinja for the reception pages
+- Tailwind CDN for styling
+- Money is MAD only
+
+No Node.js app in this repo
 
 ## Layout
 
 ```
-sql/                 database install scripts
-app/                 FastAPI + Jinja templates
+sql/                  database scripts 01 to 04
+app/                  FastAPI + Jinja templates
 scripts/install_db.sh rebuild the database
-requirements.txt     python deps
+Makefile              short team commands
+requirements.txt      python packages
 ```
 
 ## Short commands
 
-From the project folder:
+From this folder:
 
 ```bash
 make install-deps   # once create venv and install python packages
 make db             # rebuild postgres from sql/01 to sql/04
-make run            # start the app on http://127.0.0.1:8000
-make stop           # stop whatever is on port 8000
-make restart        # stop then start again
+make run            # start app at http://127.0.0.1:8000
+make stop           # free port 8000
+make restart        # stop then run
 ```
 
 `make db` wipes local `myriad` data then reloads the SQL files
@@ -42,3 +48,4 @@ SELECT * FROM expected_arrivals();
 ```
 
 Booking rules live in SQL not in the python layer
+Team members should be able to explain the tables and those functions
