@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}new booking · myriad{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-lg text-zinc-50">new booking</h1>
+<form method="post" action="/new" class="mb-8 grid max-w-xl gap-3">
+  <label class="text-zinc-400">guest
+    <select class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="guest_id" required>
+      {% for g in guests %}
+      <option value="{{ g.guest_id }}">{{ g.first_name }} {{ g.last_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="text-zinc-400">check in <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" type="date" name="check_in_date" value="{{ check_in }}" required></label>
+  <label class="text-zinc-400">check out <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" type="date" name="check_out_date" value="{{ check_out }}" required></label>
+  <label class="text-zinc-400">channel <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="channel" value="Direct" required></label>
+
+  <div class="text-zinc-50">rooms</div>
+  <p class="text-sm text-zinc-500">use one or more rows leave extra rows empty</p>
+  {% for i in range(room_slots) %}
+  <div class="grid grid-cols-2 gap-2 border border-zinc-800 p-2">
+    <label class="text-zinc-400">room {{ i + 1 }}
+      <select class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="room_ids">
+        <option value="">none</option>
+        {% for r in rooms %}
+        <option value="{{ r.room_id }}">{{ r.room_no }} · {{ r.type_name }} · max {{ r.max_occupancy }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="text-zinc-400">people in this room
+      <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" type="number" min="1" name="guest_counts" value="1">
+    </label>
+  </div>
+  {% endfor %}
+
+  <button class="mt-1 border border-zinc-500 px-3 py-1 hover:bg-zinc-900" type="submit">save as pending</button>
+</form>
+
+<h2 class="mb-2 text-zinc-50">register guest</h2>
+<form method="post" action="/guests" class="grid max-w-md gap-2">
+  <label class="text-zinc-400">first name <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="first_name" required></label>
+  <label class="text-zinc-400">last name <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="last_name" required></label>
+  <label class="text-zinc-400">email <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" type="email" name="email"></label>
+  <label class="text-zinc-400">phone <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="phone"></label>
+  <label class="text-zinc-400">nationality <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="nationality"></label>
+  <label class="text-zinc-400">id / passport <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="id_doc_number"></label>
+  <button class="border border-zinc-700 px-3 py-1 hover:bg-zinc-900" type="submit">add guest</button>
+</form>
+{% endblock %}

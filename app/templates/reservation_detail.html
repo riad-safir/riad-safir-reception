@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}reservation {{ booking.res_id }} · myriad{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-lg text-zinc-50">reservation #{{ booking.res_id }}</h1>
+<p class="mb-4 text-zinc-500">{{ booking.guest_name }} · {{ booking.status }} · {{ booking.check_in_date }} -> {{ booking.check_out_date }}</p>
+
+<pre class="mb-6 border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-zinc-300">charge {{ booking.charge_mad }} mad
+paid   {{ booking.paid_mad }} mad
+due    {{ booking.balance_due_mad }} mad
+deposit needed to confirm {{ booking.deposit_required_mad }} mad</pre>
+
+<h2 class="mb-1 text-zinc-50">rooms</h2>
+<ul class="mb-6 list-disc pl-5 text-zinc-300">
+{% for r in rooms %}
+  <li>{{ r.room_no }} · {{ r.num_guests }} guests · {{ r.agreed_rate_mad }} mad / night</li>
+{% endfor %}
+</ul>
+
+<h2 class="mb-1 text-zinc-50">payments</h2>
+<ul class="mb-6 list-disc pl-5 text-zinc-300">
+{% for p in payments %}
+  <li>#{{ p.payment_id }} {{ p.payment_date }} {{ p.payment_method }} {{ p.amount_mad }} mad</li>
+{% else %}
+  <li>none yet</li>
+{% endfor %}
+</ul>
+
+<form method="post" action="/reservations/{{ booking.res_id }}/payments" class="mb-6 grid max-w-xl gap-3 border border-zinc-800 p-3">
+  <div class="text-zinc-50">add payment</div>
+  <p class="text-sm text-zinc-500">fill only the fields for the method you chose</p>
+
+  <label class="block text-zinc-400">amount mad
+    <span class="mt-0.5 block text-xs text-zinc-600">money received in MAD example 900.00</span>
+    <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" type="number" step="0.01" min="0.01" max="1000000" name="amount_mad" required placeholder="900.00">
+  </label>
+
+  <label class="block text-zinc-400">method
+    <span class="mt-0.5 block text-xs text-zinc-600">CARD or CASH or TRANSFER</span>
+    <select class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="payment_method">
+      <option>CARD</option><option>CASH</option><option>TRANSFER</option>
+    </select>
+  </label>
+
+  <label class="block text-zinc-400">card brand
+    <span class="mt-0.5 block text-xs text-zinc-600">CARD only pick from the list</span>
+    <select class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="card_brand">
+      <option value="">pick for CARD</option>
+      {% for b in card_brands %}
+      <option value="{{ b.brand_name }}">{{ b.brand_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label class="block text-zinc-400">last 4
+    <span class="mt-0.5 block text-xs text-zinc-600">CARD only last 4 digits on the card example 4242</span>
+    <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="card_last4" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="4242">
+  </label>
+
+  <label class="block text-zinc-400">auth
+    <span class="mt-0.5 block text-xs text-zinc-600">CARD only approval code from the POS slip example AUTH-7781</span>
+    <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="auth_code" maxlength="40" pattern="[A-Za-z0-9\-]{4,40}" placeholder="AUTH-7781">
+  </label>
+
+  <label class="block text-zinc-400">receipt
+    <span class="mt-0.5 block text-xs text-zinc-600">CASH only till receipt number example R-15 or CASH-2026-03</span>
+    <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="receipt_no" maxlength="40" pattern="[A-Za-z0-9\-]{3,40}" placeholder="R-15">
+  </label>
+
+  <label class="block text-zinc-400">bank
+    <span class="mt-0.5 block text-xs text-zinc-600">TRANSFER only bank the guest used</span>
+    <select class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="bank_name">
+      <option value="">pick for TRANSFER</option>
+      {% for b in banks %}
+      <option value="{{ b.bank_name }}">{{ b.bank_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label class="block text-zinc-400">transfer ref
+    <span class="mt-0.5 block text-xs text-zinc-600">TRANSFER only reference from the bank sms or app example TRX-9921</span>
+    <input class="mt-1 w-full border border-zinc-700 bg-zinc-900 px-2 py-1" name="transfer_ref" maxlength="80" pattern="[A-Za-z0-9\-]{4,80}" placeholder="TRX-9921">
+  </label>
+
+  <button class="mt-1 border border-zinc-500 px-3 py-1 hover:bg-zinc-900" type="submit">save payment</button>
+</form>
+
+{% if next_status %}
+<div class="flex flex-wrap gap-2">
+{% for s in next_status %}
+  <form method="post" action="/reservations/{{ booking.res_id }}/status">
+    <input type="hidden" name="status" value="{{ s }}">
+    <button class="border border-zinc-700 px-3 py-1 hover:bg-zinc-900" type="submit">set {{ s }}</button>
+  </form>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

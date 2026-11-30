@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}overview · myriad{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-lg text-zinc-50">overview</h1>
+
+<div class="mb-6 grid gap-3 sm:grid-cols-2">
+  <div class="border border-zinc-800 px-3 py-2">
+    <div class="text-zinc-500">rooms free tonight</div>
+    <div class="text-2xl text-zinc-50">{{ free_tonight }}</div>
+  </div>
+  <div class="border border-zinc-800 px-3 py-2">
+    <div class="text-zinc-500">expected arrivals</div>
+    <div class="text-2xl text-zinc-50">{{ arrivals|length }}</div>
+  </div>
+</div>
+
+<h2 class="mb-2 text-zinc-50">arrivals today</h2>
+{% if arrivals %}
+<table class="mb-6 w-full border border-zinc-800">
+  <thead class="bg-zinc-900 text-left text-zinc-400">
+    <tr>
+      <th class="px-2 py-1">id</th>
+      <th class="px-2 py-1">guest</th>
+      <th class="px-2 py-1">rooms</th>
+      <th class="px-2 py-1">balance</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for a in arrivals %}
+    <tr class="border-t border-zinc-800">
+      <td class="px-2 py-1"><a class="underline" href="/reservations/{{ a.res_id }}">#{{ a.res_id }}</a></td>
+      <td class="px-2 py-1">{{ a.guest_name }}</td>
+      <td class="px-2 py-1">{{ a.room_nos }}</td>
+      <td class="px-2 py-1">{{ a.balance_due_mad }} mad</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="mb-6 text-zinc-500">none</p>
+{% endif %}
+
+<h2 class="mb-2 text-zinc-50">open stays</h2>
+<table class="w-full border border-zinc-800">
+  <thead class="bg-zinc-900 text-left text-zinc-400">
+    <tr>
+      <th class="px-2 py-1">id</th>
+      <th class="px-2 py-1">guest</th>
+      <th class="px-2 py-1">status</th>
+      <th class="px-2 py-1">balance</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for b in bookings %}
+    <tr class="border-t border-zinc-800">
+      <td class="px-2 py-1"><a class="underline" href="/reservations/{{ b.res_id }}">#{{ b.res_id }}</a></td>
+      <td class="px-2 py-1">{{ b.guest_name }}</td>
+      <td class="px-2 py-1">{{ b.status }}</td>
+      <td class="px-2 py-1">{{ b.balance_due_mad }} mad</td>
+    </tr>
+  {% else %}
+    <tr><td class="px-2 py-1 text-zinc-500" colspan="4">none</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

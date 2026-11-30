@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}arrivals · myriad{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-lg text-zinc-50">expected arrivals</h1>
+{% if rows %}
+<table class="w-full border border-zinc-800">
+  <thead class="bg-zinc-900 text-left text-zinc-400">
+    <tr>
+      <th class="px-2 py-1">id</th>
+      <th class="px-2 py-1">guest</th>
+      <th class="px-2 py-1">rooms</th>
+      <th class="px-2 py-1">balance</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for a in rows %}
+    <tr class="border-t border-zinc-800">
+      <td class="px-2 py-1"><a class="underline" href="/reservations/{{ a.res_id }}">#{{ a.res_id }}</a></td>
+      <td class="px-2 py-1">{{ a.guest_name }}</td>
+      <td class="px-2 py-1">{{ a.room_nos }}</td>
+      <td class="px-2 py-1">{{ a.balance_due_mad }} mad</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-zinc-500">none for today</p>
+{% endif %}
+{% endblock %}
