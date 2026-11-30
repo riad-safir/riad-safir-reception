@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyRiad Reception</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>MyRiad</h1>
+    <p>Riad Safir Marrakech · reception desk</p>
+    <p id="today"></p>
+  </header>
+
+  <nav>
+    <button type="button" data-tab="availability">Availability</button>
+    <button type="button" data-tab="reservations">Reservations</button>
+    <button type="button" data-tab="arrivals">Arrivals</button>
+    <button type="button" data-tab="new">New booking</button>
+  </nav>
+
+  <main>
+    <section id="availability" class="tab">
+      <h2>Room availability</h2>
+      <form id="avail-form">
+        <label>Check in <input name="check_in" type="date" required></label>
+        <label>Check out <input name="check_out" type="date" required></label>
+        <button type="submit">Search</button>
+      </form>
+      <div id="avail-result"></div>
+    </section>
+
+    <section id="reservations" class="tab">
+      <h2>Reservations</h2>
+      <div id="res-list"></div>
+      <div id="res-detail"></div>
+    </section>
+
+    <section id="arrivals" class="tab">
+      <h2>Expected arrivals today</h2>
+      <div id="arrival-list"></div>
+    </section>
+
+    <section id="new" class="tab">
+      <h2>New reservation</h2>
+      <form id="new-form">
+        <label>Guest
+          <select name="guest_id" required></select>
+        </label>
+        <label>Check in <input name="check_in_date" type="date" required></label>
+        <label>Check out <input name="check_out_date" type="date" required></label>
+        <label>Channel <input name="channel" value="Direct" required></label>
+        <label>Room
+          <select name="room_id" required></select>
+        </label>
+        <label>Guests in room <input name="num_guests" type="number" min="1" value="2" required></label>
+        <button type="submit">Save as pending</button>
+      </form>
+      <p id="new-msg"></p>
+
+      <h3>Register a guest</h3>
+      <form id="guest-form">
+        <label>First name <input name="first_name" required></label>
+        <label>Last name <input name="last_name" required></label>
+        <label>Email <input name="email" type="email"></label>
+        <label>Phone <input name="phone"></label>
+        <button type="submit">Add guest</button>
+      </form>
+    </section>
+  </main>
+
+  <p id="error" class="error" hidden></p>
+  <script src="/app.js"></script>
+</body>
+</html>
