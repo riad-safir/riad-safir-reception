@@ -1,14 +1,6 @@
--- MyRiad — small realistic seed for local demos (draft 1)
--- Fictional guests; emails use .test domains.
--- Dates are relative to business_today() so the demo stays usable after install.
---
--- Run after 01_schema.sql and 02_views.sql:
---   psql -X -v ON_ERROR_STOP=1 -d myriad -f sql/03_seed.sql
-
 BEGIN;
 SET LOCAL search_path TO myriad, pg_catalog;
 
--- Idempotent-ish guard: only seed an empty catalogue.
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM room_type) THEN
@@ -16,6 +8,20 @@ BEGIN
   END IF;
 END
 $$;
+
+INSERT INTO card_brand (brand_name) VALUES
+  ('Visa'),
+  ('Mastercard'),
+  ('CMI'),
+  ('American Express');
+
+INSERT INTO bank (bank_name) VALUES
+  ('CIH Bank'),
+  ('Attijariwafa Bank'),
+  ('Banque Populaire'),
+  ('Bank of Africa'),
+  ('Societe Generale Maroc'),
+  ('Al Barid Bank');
 
 INSERT INTO room_type (type_name, bed_config, max_occupancy, has_balcony, description) VALUES
   ('Double Room', '1 double bed', 2, FALSE, 'Quiet courtyard room'),
@@ -39,7 +45,6 @@ INSERT INTO guest (first_name, last_name, email, phone, nationality, id_doc_numb
   ('Sara', 'El Idrissi', 'sara.elidrissi@example.test', '+212600000002', 'MA', 'MA-****-1002'),
   ('Lucas', 'Martin', 'lucas.martin@example.test', '+33600000003', 'FR', 'FR-****-1003');
 
--- Reservation 1: confirmed arrival today, two double rooms, partially paid.
 INSERT INTO reservation (guest_id, booking_date, check_in_date, check_out_date, status, channel)
 VALUES (
   1,
@@ -62,7 +67,6 @@ VALUES (1, business_today() - 9, 900.00, 'CARD');
 INSERT INTO card_payment (payment_id, card_brand, card_last4, auth_code)
 VALUES (1, 'Visa', '4242', 'AUTH-DEMO-01');
 
--- Reservation 2: pending request that does not block inventory (Rule 5 / F).
 INSERT INTO reservation (guest_id, booking_date, check_in_date, check_out_date, status, channel, special_requests)
 VALUES (
   2,
@@ -77,7 +81,10 @@ VALUES (
 INSERT INTO room_reservation (res_id, room_id, num_guests, agreed_rate_mad) VALUES
   (2, 5, 2, rate_for_date(2, business_today() - 2));
 
--- Reservation 3: checked-out history in room 201.
+UPDATE reservation
+SET hold_until = clock_timestamp() + make_interval(mins => pending_hold_minutes())
+WHERE res_id = 2;
+
 INSERT INTO reservation (guest_id, booking_date, check_in_date, check_out_date, status, channel)
 VALUES (
   3,

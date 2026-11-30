@@ -1,11 +1,9 @@
--- MyRiad — calculations reception needs (draft 1)
--- Run after 01_schema.sql:
---   psql -X -v ON_ERROR_STOP=1 -d myriad -f sql/02_views.sql
-
 BEGIN;
 SET LOCAL search_path TO myriad, pg_catalog;
 
--- Catalogue rate effective on a given date (Rule 6).
+ALTER TABLE reservation
+  ADD COLUMN IF NOT EXISTS hold_until timestamptz;
+
 CREATE OR REPLACE FUNCTION rate_for_date(p_room_type_id integer, p_date date)
 RETURNS numeric
 LANGUAGE sql
@@ -20,9 +18,7 @@ AS $$
   LIMIT 1;
 $$;
 
--- Charge vs payments for each booking (Rules 7, 10).
--- Room totals and payment totals are aggregated separately so a multi-room
--- stay does not multiply payment rows (classic fan-out trap).
+-- sum rooms and payments apart so multi room stays do not fan out payment rows
 CREATE OR REPLACE VIEW reservation_financials AS
 WITH room_charges AS (
     SELECT
@@ -57,9 +53,32 @@ SELECT
     GREATEST(paid_mad - charge_mad, 0) AS credit_mad
 FROM totals;
 
--- Hard query from Part 4/5: rooms free for EVERY night of a requested stay.
--- Occupied nights are [check_in, check_out) — same-day turnover is allowed.
--- Only confirmed and checked-in bookings block a room (Rule 5).
+-- stay nights half open check_in to check_out same day turnover ok
+CREATE OR REPLACE FUNCTION pending_hold_minutes()
+RETURNS integer
+LANGUAGE sql
+IMMUTABLE
+AS $$
+  SELECT 15;
+$$;
+
+CREATE OR REPLACE FUNCTION reservation_holds_room(
+    p_status varchar,
+    p_hold_until timestamptz
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT
+       p_status IN ('confirmed', 'checked-in')
+    OR (
+         p_status = 'pending'
+     AND p_hold_until IS NOT NULL
+     AND p_hold_until > clock_timestamp()
+    );
+$$;
+
 CREATE OR REPLACE FUNCTION rooms_available(
     p_check_in  date,
     p_check_out date,
@@ -93,14 +112,13 @@ AS $$
       FROM room_reservation rr
       JOIN reservation r ON r.res_id = rr.res_id
       WHERE rr.room_id = rm.room_id
-        AND r.status IN ('confirmed', 'checked-in')
+        AND reservation_holds_room(r.status, r.hold_until)
         AND r.check_in_date  < p_check_out
         AND r.check_out_date > p_check_in
     )
   ORDER BY rm.room_no;
 $$;
 
--- Confirmed arrivals still expected on a given day.
 CREATE OR REPLACE FUNCTION expected_arrivals(p_date date DEFAULT business_today())
 RETURNS TABLE (
     res_id integer,
@@ -130,6 +148,137 @@ AS $$
     AND r.check_in_date = p_date
   GROUP BY r.res_id, g.first_name, g.last_name, r.check_in_date, r.check_out_date, f.balance_due_mad
   ORDER BY r.res_id;
+$$;
+
+DROP VIEW IF EXISTS open_bookings;
+DROP VIEW IF EXISTS reservation_list;
+DROP VIEW IF EXISTS guest_options;
+DROP VIEW IF EXISTS room_options;
+DROP FUNCTION IF EXISTS booking_detail(integer);
+DROP FUNCTION IF EXISTS booking_rooms(integer);
+DROP FUNCTION IF EXISTS booking_payments(integer);
+
+DROP VIEW IF EXISTS active_reservations;
+DROP VIEW IF EXISTS reservation_summary;
+
+CREATE OR REPLACE VIEW active_reservations AS
+SELECT
+    r.res_id,
+    r.status,
+    g.first_name || ' ' || g.last_name AS guest_name,
+    f.balance_due_mad
+FROM reservation r
+JOIN guest g ON g.guest_id = r.guest_id
+JOIN reservation_financials f ON f.res_id = r.res_id
+WHERE r.status IN ('pending', 'confirmed', 'checked-in');
+
+CREATE OR REPLACE VIEW reservation_summary AS
+SELECT
+    r.res_id,
+    r.status,
+    r.check_in_date,
+    r.check_out_date,
+    r.channel,
+    r.hold_until,
+    g.first_name || ' ' || g.last_name AS guest_name,
+    f.charge_mad,
+    f.paid_mad,
+    f.balance_due_mad
+FROM reservation r
+JOIN guest g ON g.guest_id = r.guest_id
+JOIN reservation_financials f ON f.res_id = r.res_id;
+
+CREATE OR REPLACE VIEW guest_directory AS
+SELECT guest_id, first_name, last_name
+FROM guest;
+
+DROP VIEW IF EXISTS room_directory;
+
+CREATE OR REPLACE VIEW room_directory AS
+SELECT r.room_id, r.room_no, t.type_name, t.max_occupancy
+FROM room r
+JOIN room_type t ON t.room_type_id = r.room_type_id;
+
+DROP FUNCTION IF EXISTS reservation_detail(integer);
+
+CREATE OR REPLACE FUNCTION reservation_detail(p_res_id integer)
+RETURNS TABLE (
+    res_id integer,
+    guest_id integer,
+    booking_date date,
+    check_in_date date,
+    check_out_date date,
+    status varchar,
+    channel varchar,
+    special_requests text,
+    hold_until timestamptz,
+    guest_name text,
+    nights integer,
+    room_count integer,
+    charge_mad numeric,
+    paid_mad numeric,
+    deposit_required_mad numeric,
+    balance_due_mad numeric
+)
+LANGUAGE sql
+STABLE
+SET search_path TO myriad, pg_catalog
+AS $$
+  SELECT
+      r.res_id,
+      r.guest_id,
+      r.booking_date,
+      r.check_in_date,
+      r.check_out_date,
+      r.status,
+      r.channel,
+      r.special_requests,
+      r.hold_until,
+      g.first_name || ' ' || g.last_name AS guest_name,
+      f.nights,
+      f.room_count,
+      f.charge_mad,
+      f.paid_mad,
+      f.deposit_required_mad,
+      f.balance_due_mad
+  FROM reservation r
+  JOIN guest g ON g.guest_id = r.guest_id
+  JOIN reservation_financials f ON f.res_id = r.res_id
+  WHERE r.res_id = p_res_id;
+$$;
+
+CREATE OR REPLACE FUNCTION reservation_rooms(p_res_id integer)
+RETURNS TABLE (
+    room_no varchar,
+    num_guests smallint,
+    agreed_rate_mad numeric
+)
+LANGUAGE sql
+STABLE
+SET search_path TO myriad, pg_catalog
+AS $$
+  SELECT rm.room_no, rr.num_guests, rr.agreed_rate_mad
+  FROM room_reservation rr
+  JOIN room rm ON rm.room_id = rr.room_id
+  WHERE rr.res_id = p_res_id
+  ORDER BY rm.room_no;
+$$;
+
+CREATE OR REPLACE FUNCTION reservation_payments(p_res_id integer)
+RETURNS TABLE (
+    payment_id integer,
+    payment_date date,
+    amount_mad numeric,
+    payment_method varchar
+)
+LANGUAGE sql
+STABLE
+SET search_path TO myriad, pg_catalog
+AS $$
+  SELECT payment_id, payment_date, amount_mad, payment_method
+  FROM payment
+  WHERE res_id = p_res_id
+  ORDER BY payment_id;
 $$;
 
 COMMIT;
