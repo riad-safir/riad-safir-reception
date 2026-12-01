@@ -1,31 +1,60 @@
 {% extends "guest/base.html" %}
-{% block title %}Booking confirmed · {{ property.name }}{% endblock %}
+{% block title %}Your booking #{{ booking.res_id }} · {{ property.name }}{% endblock %}
 {% block content %}
 <div class="bk-wrap">
+  <ul class="flow-steps">
+    <li class="done-step"><span class="num">1</span> Dates</li>
+    <li class="done-step"><span class="num">2</span> Room</li>
+    <li class="done-step"><span class="num">3</span> Pay</li>
+    <li class="on"><span class="num">4</span> Booking</li>
+  </ul>
+
   <div class="done-card panel">
-    <p class="ok-text" style="margin:0 0 0.5rem">Confirmed</p>
-    <h1>You are booked</h1>
-    <p class="muted">
-      Reservation #{{ booking.res_id }} for {{ booking.guest_name }}
+    {% if booking.status == 'confirmed' %}
+    <p class="ok-text" style="margin:0 0 0.5rem">Booking confirmed</p>
+    <h1>Your booking</h1>
+    {% elif booking.status == 'pending' %}
+    <p class="muted" style="margin:0 0 0.5rem">Pending</p>
+    <h1>Your booking request</h1>
+    {% else %}
+    <p class="muted" style="margin:0 0 0.5rem">{{ booking.status }}</p>
+    <h1>Your booking</h1>
+    {% endif %}
+    <p class="muted" style="margin:0">
+      Reservation #{{ booking.res_id }} · {{ booking.guest_name }}
     </p>
 
     <div style="text-align:left; margin-top:1.25rem">
       <div class="summary-line"><span class="muted">Dates</span><span>{{ booking.check_in_date }} to {{ booking.check_out_date }}</span></div>
       <div class="summary-line"><span class="muted">Status</span><span>{{ booking.status }}</span></div>
-      <div class="summary-line"><span class="muted">Charge</span><span>{{ booking.charge_mad }} MAD</span></div>
-      <div class="summary-line"><span class="muted">Paid</span><span>{{ booking.paid_mad }} MAD</span></div>
-      <div class="summary-line total"><span>Balance</span><span>{{ booking.balance_due_mad }} MAD</span></div>
+      <div class="summary-line"><span class="muted">Stay total</span><span>{{ booking.charge_mad|money }} MAD</span></div>
+      <div class="summary-line"><span class="muted">Paid</span><span>{{ booking.paid_mad|money }} MAD</span></div>
+      <div class="summary-line total"><span>Balance at riad</span><span>{{ booking.balance_due_mad|money }} MAD</span></div>
       <p class="muted" style="margin:1rem 0 0.35rem">Rooms</p>
       <ul style="margin:0; padding-left:1.1rem; text-align:left">
         {% for r in rooms %}
-        <li>{{ r.room_no }} · {{ r.num_guests }} guests · {{ r.agreed_rate_mad }} MAD / night</li>
+        <li>{{ r.room_no }} · {{ r.num_guests }} guests · {{ r.agreed_rate_mad|money }} MAD / night</li>
         {% endfor %}
       </ul>
+      {% if payments %}
+      <p class="muted" style="margin:1rem 0 0.35rem">Payments</p>
+      <ul style="margin:0; padding-left:1.1rem; text-align:left">
+        {% for p in payments %}
+        <li>{{ p.payment_date }} · {{ p.payment_method }} · {{ p.amount_mad|money }} MAD</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
     </div>
 
+    <p class="muted" style="margin:1.25rem 0 0; font-size:0.9rem; text-align:left">
+      Keep reservation #{{ booking.res_id }} and your email.
+      Later open Find booking in the top bar.
+      Pay the remaining balance at the riad. Reception will check you in.
+    </p>
+
     <div class="done-actions">
-      <a class="btn-reserve" href="/">Book another stay</a>
-      <a class="btn-ghost" href="/host/reservations/{{ booking.res_id }}">Open in host desk</a>
+      <a class="btn-reserve" href="/find">Find booking later</a>
+      <a href="/">Book another stay</a>
     </div>
   </div>
 </div>

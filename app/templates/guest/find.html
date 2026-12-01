@@ -1,0 +1,22 @@
+{% extends "guest/base.html" %}
+{% block title %}Find booking · {{ property.name }}{% endblock %}
+{% block content %}
+<div class="bk-wrap" style="max-width:520px">
+  <h1 class="section-title">Find booking</h1>
+  <p class="section-sub">
+    No account needed. Use your reservation number and the email from checkout.
+  </p>
+
+  <form class="panel form-grid" method="post" action="/find">
+    <label class="field">
+      <span>Reservation number</span>
+      <input name="res_id" inputmode="numeric" pattern="[0-9]+" required placeholder="19" value="{{ res_id or '' }}">
+    </label>
+    <label class="field">
+      <span>Email</span>
+      <input type="email" name="email" required autocomplete="email" value="{{ email or '' }}">
+    </label>
+    <button class="btn-reserve" type="submit">Open booking</button>
+  </form>
+</div>
+{% endblock %}
