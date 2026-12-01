@@ -9,35 +9,27 @@
   <span class="status {{ booking.status }}">{{ booking.status }}</span>
 </div>
 
-<div class="stat-row">
-  <div class="stat">
-    <div class="label">Charge</div>
-    <div class="value" style="font-size:1.35rem">{{ booking.charge_mad }} MAD</div>
-  </div>
-  <div class="stat">
-    <div class="label">Paid</div>
-    <div class="value" style="font-size:1.35rem">{{ booking.paid_mad }} MAD</div>
-  </div>
-  <div class="stat">
-    <div class="label">Balance due</div>
-    <div class="value" style="font-size:1.35rem">{{ booking.balance_due_mad }} MAD</div>
-  </div>
-</div>
-
-{% if booking.status == 'pending' %}
 <div class="host-card">
-  <p style="margin:0">Next: take at least the deposit ({{ booking.deposit_required_mad }} MAD) then set confirmed.
-  {% if booking.hold_until %} Hold until {{ booking.hold_until }}.{% endif %}</p>
+  <div class="kv">
+    <div><span>Charge</span><strong>{{ booking.charge_mad|money }} MAD</strong></div>
+    <div><span>Paid</span><strong>{{ booking.paid_mad|money }} MAD</strong></div>
+    <div><span>Balance due</span><strong>{{ booking.balance_due_mad|money }} MAD</strong></div>
+  </div>
+  <p class="muted" style="margin:0.85rem 0 0; font-size:0.9rem">
+    {% if booking.status == 'pending' %}
+    Take the deposit (about {{ booking.deposit_required_mad|money }} MAD) then confirm.
+    {% if booking.hold_until %} Hold until {{ booking.hold_until }}.{% endif %}
+    {% elif booking.status == 'confirmed' %}
+    Collect {{ booking.balance_due_mad|money }} MAD then check the guest in.
+    {% elif booking.status == 'checked-in' %}
+    Guest is in house. Check out when they leave.
+    {% elif booking.status == 'checked-out' %}
+    Stay finished.
+    {% else %}
+    Status: {{ booking.status }}
+    {% endif %}
+  </p>
 </div>
-{% elif booking.status == 'confirmed' %}
-<div class="host-card">
-  <p style="margin:0">Next: collect remaining balance then set checked-in when the guest arrives.</p>
-</div>
-{% elif booking.status == 'checked-in' %}
-<div class="host-card">
-  <p style="margin:0">Guest is in house. When they leave, set checked-out.</p>
-</div>
-{% endif %}
 
 <div class="detail-grid">
   <div class="host-card">
@@ -46,12 +38,12 @@
       <div><span>Guest</span><strong>{{ booking.guest_name }}</strong></div>
       <div><span>Check in</span><strong>{{ booking.check_in_date }}</strong></div>
       <div><span>Check out</span><strong>{{ booking.check_out_date }}</strong></div>
-      <div><span>Deposit needed</span><strong>{{ booking.deposit_required_mad }} MAD</strong></div>
+      <div><span>Deposit needed</span><strong>{{ booking.deposit_required_mad|money }} MAD</strong></div>
     </div>
     <h2 style="margin-top:1.25rem">Rooms</h2>
     <ul style="margin:0; padding-left:1.1rem">
       {% for r in rooms %}
-      <li>{{ r.room_no }} · {{ r.num_guests }} guests · {{ r.agreed_rate_mad }} MAD / night</li>
+      <li>{{ r.room_no }} · {{ r.num_guests }} guests · {{ r.agreed_rate_mad|money }} MAD / night</li>
       {% endfor %}
     </ul>
   </div>
@@ -60,19 +52,30 @@
     <h2>Payments</h2>
     <ul style="margin:0 0 1rem; padding-left:1.1rem">
       {% for p in payments %}
-      <li>#{{ p.payment_id }} · {{ p.payment_date }} · {{ p.payment_method }} · {{ p.amount_mad }} MAD</li>
+      <li>#{{ p.payment_id }} · {{ p.payment_date }} · {{ p.payment_method }} · {{ p.amount_mad|money }} MAD</li>
       {% else %}
       <li class="muted">None yet</li>
       {% endfor %}
     </ul>
 
     {% if next_status %}
-    <h2>Change status</h2>
+    <h2>Confirm or move the stay</h2>
+    <p class="muted" style="margin:0 0 0.75rem; font-size:0.85rem">
+      Confirm needs the deposit paid. Check-in needs balance 0. Invalid moves are blocked.
+    </p>
     <div class="action-row" style="margin-bottom:1rem">
       {% for s in next_status %}
       <form method="post" action="/host/reservations/{{ booking.res_id }}/status">
         <input type="hidden" name="status" value="{{ s }}">
-        <button class="btn-host outline sm" type="submit">Set {{ s }}</button>
+        {% if s == 'confirmed' %}
+        <button class="btn-host" type="submit">Confirm booking</button>
+        {% elif s == 'checked-in' %}
+        <button class="btn-host" type="submit">Check in guest</button>
+        {% elif s == 'checked-out' %}
+        <button class="btn-host" type="submit">Check out guest</button>
+        {% else %}
+        <button class="btn-host outline sm" type="submit">{{ s }}</button>
+        {% endif %}
       </form>
       {% endfor %}
     </div>
@@ -82,10 +85,12 @@
 
 <div class="host-card">
   <h2>Add payment</h2>
-  <p class="muted" style="margin:0 0 0.85rem">Fill only the fields for the method you chose.</p>
+  <p class="muted" style="margin:0 0 0.85rem">
+    Booked amount is MAD. For EUR cash enter euros received too.
+  </p>
   <form class="host-form" method="post" action="/host/reservations/{{ booking.res_id }}/payments">
     <label class="field">
-      <span>Amount MAD</span>
+      <span>Booked amount MAD</span>
       <input type="number" step="0.01" min="0.01" max="1000000" name="amount_mad" required placeholder="900.00">
     </label>
     <label class="field">
@@ -119,6 +124,19 @@
       <span>Receipt (CASH)</span>
       <input name="receipt_no" maxlength="40" pattern="[A-Za-z0-9\-]{3,40}" placeholder="R-15">
     </label>
+    <div class="form-row">
+      <label class="field">
+        <span>Cash currency</span>
+        <select name="currency_code">
+          <option value="MAD">MAD</option>
+          <option value="EUR">EUR</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Cash received (if EUR)</span>
+        <input type="number" step="0.01" min="0.01" name="amount_in_currency" placeholder="80.00">
+      </label>
+    </div>
     <label class="field">
       <span>Bank (TRANSFER)</span>
       <select name="bank_name">

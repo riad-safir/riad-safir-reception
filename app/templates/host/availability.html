@@ -45,9 +45,9 @@
           <td>{{ r.room_no }}</td>
           <td>{{ r.type_name }}</td>
           <td>{{ r.max_occupancy }}</td>
-          <td>{{ r.nightly_rate_mad }}</td>
+          <td>{{ r.nightly_rate_mad|money }}</td>
           <td>
-            <a class="btn-host sm" href="/host/new?check_in={{ check_in }}&check_out={{ check_out }}&room_id={{ r.room_id }}">Book</a>
+            <a class="row-link" href="/host/new?check_in={{ check_in }}&check_out={{ check_out }}&room_id={{ r.room_id }}">Book</a>
           </td>
         </tr>
       {% endfor %}

@@ -27,8 +27,8 @@
           <td>#{{ a.res_id }}</td>
           <td>{{ a.guest_name }}</td>
           <td>{{ a.room_nos }}</td>
-          <td>{{ a.balance_due_mad }} MAD</td>
-          <td><a class="btn-host sm" href="/host/reservations/{{ a.res_id }}">Open</a></td>
+          <td>{{ a.balance_due_mad|money }} MAD</td>
+          <td><a class="row-link" href="/host/reservations/{{ a.res_id }}">Open</a></td>
         </tr>
       {% endfor %}
       </tbody>

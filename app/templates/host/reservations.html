@@ -31,10 +31,10 @@
           <td>{{ r.guest_name }}</td>
           <td>{{ r.check_in_date }} to {{ r.check_out_date }}</td>
           <td><span class="status {{ r.status }}">{{ r.status }}</span></td>
-          <td>{{ r.charge_mad }}</td>
-          <td>{{ r.paid_mad }}</td>
-          <td>{{ r.balance_due_mad }}</td>
-          <td><a class="btn-host sm" href="/host/reservations/{{ r.res_id }}">Open</a></td>
+          <td>{{ r.charge_mad|money }}</td>
+          <td>{{ r.paid_mad|money }}</td>
+          <td>{{ r.balance_due_mad|money }}</td>
+          <td><a class="row-link" href="/host/reservations/{{ r.res_id }}">Open</a></td>
         </tr>
       {% else %}
         <tr><td colspan="8" class="muted">No bookings yet</td></tr>

@@ -1,34 +1,20 @@
 {% extends "host/base.html" %}
-{% block title %}Today · Host desk{% endblock %}
+{% block title %}Today · Riad Safir{% endblock %}
 {% block content %}
 <div class="host-top">
   <div>
     <h1>Today</h1>
-    <p>Arrivals, free rooms, and open stays</p>
+    <p class="muted">
+      {{ today }} · {{ arrivals|length }} arrivals · {{ free_tonight }} rooms free · {{ bookings|length }} open stays
+    </p>
   </div>
   <div class="action-row">
     <a class="btn-host" href="/host/new">New booking</a>
-    <a class="btn-host outline" href="/host/availability">Check free rooms</a>
   </div>
 </div>
 
-<div class="stat-row">
-  <div class="stat">
-    <div class="label">Arrivals today</div>
-    <div class="value">{{ arrivals|length }}</div>
-  </div>
-  <div class="stat">
-    <div class="label">Rooms free tonight</div>
-    <div class="value">{{ free_tonight }}</div>
-  </div>
-  <div class="stat">
-    <div class="label">Open stays</div>
-    <div class="value">{{ bookings|length }}</div>
-  </div>
-</div>
-
-<div class="host-card">
-  <h2>Arrivals today</h2>
+<section class="host-section">
+  <h2>Arrivals</h2>
   {% if arrivals %}
   <div class="table-wrap">
     <table class="host-table">
@@ -47,8 +33,8 @@
           <td>#{{ a.res_id }}</td>
           <td>{{ a.guest_name }}</td>
           <td>{{ a.room_nos }}</td>
-          <td>{{ a.balance_due_mad }} MAD</td>
-          <td><a class="btn-host sm" href="/host/reservations/{{ a.res_id }}">Open</a></td>
+          <td>{{ a.balance_due_mad|money }} MAD</td>
+          <td><a class="row-link" href="/host/reservations/{{ a.res_id }}">Open</a></td>
         </tr>
       {% endfor %}
       </tbody>
@@ -57,9 +43,9 @@
   {% else %}
   <p class="muted">No arrivals today.</p>
   {% endif %}
-</div>
+</section>
 
-<div class="host-card">
+<section class="host-section">
   <h2>Open stays</h2>
   <div class="table-wrap">
     <table class="host-table">
@@ -77,9 +63,9 @@
         <tr>
           <td>#{{ b.res_id }}</td>
           <td>{{ b.guest_name }}</td>
-          <td><span class="status {{ b.status }}">{{ b.status }}</span></td>
-          <td>{{ b.balance_due_mad }} MAD</td>
-          <td><a class="btn-host sm" href="/host/reservations/{{ b.res_id }}">Open</a></td>
+          <td>{{ b.status }}</td>
+          <td>{{ b.balance_due_mad|money }} MAD</td>
+          <td><a class="row-link" href="/host/reservations/{{ b.res_id }}">Open</a></td>
         </tr>
       {% else %}
         <tr><td colspan="5" class="muted">None</td></tr>
@@ -87,5 +73,5 @@
       </tbody>
     </table>
   </div>
-</div>
+</section>
 {% endblock %}

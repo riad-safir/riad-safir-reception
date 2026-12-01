@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reception · Riad Safir</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/site.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem("riad-theme") || "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body class="host-body">
+  <header class="bk-top">
+    <div class="bk-top-inner">
+      <a class="bk-brand" href="/">Riad Safir</a>
+      <div class="bk-top-links">
+        <a href="/">Guest site</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="bk-wrap" style="max-width:420px">
+    <h1 class="section-title">Reception</h1>
+    <p class="section-sub">Staff desk for Riad Safir. Guests book on the public site.</p>
+    {% if error %}
+    <div class="bk-alert" role="alert">{{ error }}</div>
+    {% endif %}
+    <form class="host-form" method="post" action="/host/login">
+      <label class="field">
+        <span>Desk code</span>
+        <input type="password" name="pin" required autocomplete="current-password">
+      </label>
+      <button class="btn-host" type="submit">Enter desk</button>
+    </form>
+    <p class="muted" style="margin-top:1rem; font-size:0.85rem">
+      Demo code <code>safir</code>
+    </p>
+  </main>
+  <script src="/static/js/theme.js"></script>
+</body>
+</html>
