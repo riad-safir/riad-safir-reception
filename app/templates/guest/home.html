@@ -1,0 +1,76 @@
+{% extends "guest/base.html" %}
+{% block title %}{{ property.name }} · Book your stay{% endblock %}
+{% block content %}
+<section class="bk-wrap" style="padding-bottom:0">
+  <div class="photo-grid">
+    <img class="main" src="{{ property.gallery[0].src }}" alt="{{ property.gallery[0].alt }}">
+    <img src="{{ property.gallery[1].src }}" alt="{{ property.gallery[1].alt }}">
+    <img src="{{ property.gallery[2].src }}" alt="{{ property.gallery[2].alt }}">
+    <img src="{{ property.gallery[3].src }}" alt="{{ property.gallery[3].alt }}">
+    <img src="{{ property.gallery[4].src }}" alt="{{ property.gallery[4].alt }}">
+  </div>
+
+  <div class="prop-head">
+    <div>
+      <h1>{{ property.name }}</h1>
+      <p class="prop-meta">
+        {{ property.address }} · {{ property.city }}<br>
+        {{ property.distance }}
+      </p>
+    </div>
+    <div class="score-box">
+      <div class="score-num">{{ property.score }}</div>
+      <div>
+        <strong>{{ property.score_label }}</strong>
+        <span>{{ property.reviews }} reviews</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="bk-hero-search" id="rooms-search">
+  <form class="bk-search" method="get" action="/rooms">
+    <label>
+      <span>Check in</span>
+      <input type="date" name="check_in" value="{{ check_in }}" required>
+    </label>
+    <label>
+      <span>Check out</span>
+      <input type="date" name="check_out" value="{{ check_out }}" required>
+    </label>
+    <label>
+      <span>Guests</span>
+      <input type="number" name="guests" min="1" max="8" value="2">
+    </label>
+    <button type="submit">Check availability</button>
+  </form>
+</div>
+
+<section class="bk-wrap">
+  <div class="prop-layout">
+    <div class="prop-copy">
+      <h2 class="section-title">About this riad</h2>
+      <p>{{ property.blurb }}</p>
+      <h3 style="margin:1.25rem 0 0.6rem; font-size:1rem">Most popular facilities</h3>
+      <ul class="amenity-list">
+        {% for a in property.amenities %}
+        <li>{{ a }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <aside class="highlight-card">
+      <h3>Property highlights</h3>
+      <ul>
+        <li>Outdoor pool in the courtyard</li>
+        <li>Spa and traditional hammam</li>
+        <li>Local Moroccan cooking</li>
+        <li>Quiet rooms with air conditioning</li>
+        <li>Free WiFi throughout</li>
+      </ul>
+      <p style="margin:1rem 0 0">
+        <a class="btn-reserve" href="#rooms-search">See availability</a>
+      </p>
+    </aside>
+  </div>
+</section>
+{% endblock %}

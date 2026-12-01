@@ -1,0 +1,32 @@
+{% extends "guest/base.html" %}
+{% block title %}Booking confirmed · {{ property.name }}{% endblock %}
+{% block content %}
+<div class="bk-wrap">
+  <div class="done-card panel">
+    <p class="ok-text" style="margin:0 0 0.5rem">Confirmed</p>
+    <h1>You are booked</h1>
+    <p class="muted">
+      Reservation #{{ booking.res_id }} for {{ booking.guest_name }}
+    </p>
+
+    <div style="text-align:left; margin-top:1.25rem">
+      <div class="summary-line"><span class="muted">Dates</span><span>{{ booking.check_in_date }} to {{ booking.check_out_date }}</span></div>
+      <div class="summary-line"><span class="muted">Status</span><span>{{ booking.status }}</span></div>
+      <div class="summary-line"><span class="muted">Charge</span><span>{{ booking.charge_mad }} MAD</span></div>
+      <div class="summary-line"><span class="muted">Paid</span><span>{{ booking.paid_mad }} MAD</span></div>
+      <div class="summary-line total"><span>Balance</span><span>{{ booking.balance_due_mad }} MAD</span></div>
+      <p class="muted" style="margin:1rem 0 0.35rem">Rooms</p>
+      <ul style="margin:0; padding-left:1.1rem; text-align:left">
+        {% for r in rooms %}
+        <li>{{ r.room_no }} · {{ r.num_guests }} guests · {{ r.agreed_rate_mad }} MAD / night</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="done-actions">
+      <a class="btn-reserve" href="/">Book another stay</a>
+      <a class="btn-ghost" href="/host/reservations/{{ booking.res_id }}">Open in host desk</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

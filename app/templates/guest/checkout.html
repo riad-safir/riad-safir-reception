@@ -1,0 +1,87 @@
+{% extends "guest/base.html" %}
+{% block title %}Complete booking · {{ property.name }}{% endblock %}
+{% block content %}
+<div class="bk-wrap">
+  <h1 class="section-title">Enter your details</h1>
+  <p class="section-sub">Almost done. We hold the room while you finish payment.</p>
+
+  <div class="checkout-grid">
+    <form class="panel form-grid" method="post" action="/checkout">
+      <input type="hidden" name="check_in" value="{{ check_in }}">
+      <input type="hidden" name="check_out" value="{{ check_out }}">
+      <input type="hidden" name="room_id" value="{{ room.room_id }}">
+
+      <h2>Guest details</h2>
+      <div class="form-row">
+        <label class="field">
+          <span>First name</span>
+          <input name="first_name" required autocomplete="given-name">
+        </label>
+        <label class="field">
+          <span>Last name</span>
+          <input name="last_name" required autocomplete="family-name">
+        </label>
+      </div>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email">
+      </label>
+      <label class="field">
+        <span>Phone</span>
+        <input name="phone" required autocomplete="tel">
+      </label>
+      <div class="form-row">
+        <label class="field">
+          <span>People in this room</span>
+          <input type="number" name="num_guests" min="1" max="{{ room.max_occupancy }}" value="1" required>
+        </label>
+        <label class="field">
+          <span>Id / passport</span>
+          <input name="id_doc_number" autocomplete="off">
+        </label>
+      </div>
+
+      <h2 style="margin-top:0.5rem">Deposit payment</h2>
+      <p class="muted" style="margin:0">Suggested deposit {{ deposit_mad }} MAD (30% of stay).</p>
+      <label class="field">
+        <span>Amount MAD</span>
+        <input type="number" step="0.01" min="0.01" name="amount_mad" value="{{ deposit_mad }}" required>
+      </label>
+      <label class="field">
+        <span>Card brand</span>
+        <select name="card_brand" required>
+          {% for b in card_brands %}
+          <option value="{{ b.brand_name }}">{{ b.brand_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="form-row">
+        <label class="field">
+          <span>Last 4 digits</span>
+          <input name="card_last4" maxlength="4" pattern="[0-9]{4}" required placeholder="4242">
+        </label>
+        <label class="field">
+          <span>Auth code</span>
+          <input name="auth_code" maxlength="40" pattern="[A-Za-z0-9\-]{4,40}" required placeholder="AUTH-7781">
+        </label>
+      </div>
+
+      <button class="btn-reserve" type="submit" style="margin-top:0.5rem; width:100%">Complete booking</button>
+    </form>
+
+    <aside class="panel">
+      <img class="summary-photo" src="{{ room.photo }}" alt="{{ room.type_name }}">
+      <h2>{{ property.name }}</h2>
+      <div class="summary-line"><span class="muted">Room</span><span>{{ room.type_name }} · {{ room.room_no }}</span></div>
+      <div class="summary-line"><span class="muted">Check in</span><span>{{ check_in }}</span></div>
+      <div class="summary-line"><span class="muted">Check out</span><span>{{ check_out }}</span></div>
+      <div class="summary-line"><span class="muted">Nights</span><span>{{ nights }}</span></div>
+      <div class="summary-line"><span class="muted">Nightly</span><span>{{ room.nightly_rate_mad }} MAD</span></div>
+      <div class="summary-line total"><span>Stay total</span><span>{{ total_mad }} MAD</span></div>
+      <p class="muted" style="margin:0.75rem 0 0; font-size:0.85rem">
+        You pay the deposit now. Remaining balance at the riad.
+      </p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

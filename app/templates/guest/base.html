@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Riad Safir Marrakech{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body class="guest-body">
+  <header class="bk-top">
+    <div class="bk-top-inner">
+      <a class="bk-brand" href="/">Riad Safir</a>
+      <div class="bk-top-links">
+        <a href="/#rooms-search">Book</a>
+        <a href="/host">Host desk</a>
+      </div>
+    </div>
+  </header>
+
+  {% if error %}
+  <div class="bk-wrap" style="padding-bottom:0">
+    <div class="bk-alert" role="alert">{{ error }}</div>
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  <footer class="bk-wrap" style="padding-top:0; color:#6b6b6b; font-size:0.85rem">
+    <p>{{ property.address }} · {{ property.city }} · {{ property.phone }}</p>
+  </footer>
+</body>
+</html>

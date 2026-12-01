@@ -1,0 +1,52 @@
+{% extends "guest/base.html" %}
+{% block title %}Available rooms · {{ property.name }}{% endblock %}
+{% block content %}
+<div class="bk-wrap">
+  <div class="sticky-bar">
+    <form class="bk-search" method="get" action="/rooms">
+      <label>
+        <span>Check in</span>
+        <input type="date" name="check_in" value="{{ check_in }}" required>
+      </label>
+      <label>
+        <span>Check out</span>
+        <input type="date" name="check_out" value="{{ check_out }}" required>
+      </label>
+      <label>
+        <span>Guests</span>
+        <input type="number" name="guests" min="1" max="8" value="{{ guests }}">
+      </label>
+      <button type="submit">Update</button>
+    </form>
+  </div>
+
+  <h1 class="section-title">{{ property.name }}</h1>
+  <p class="section-sub">
+    {{ check_in }} to {{ check_out }} · {{ nights }} night{{ 's' if nights != 1 else '' }}
+    · <a href="/">Back to property</a>
+  </p>
+
+  {% if rooms %}
+  {% for r in rooms %}
+  <article class="room-card">
+    <img src="{{ r.photo }}" alt="{{ r.type_name }}">
+    <div class="room-body">
+      <h2>{{ r.type_name }} · Room {{ r.room_no }}</h2>
+      <p>Sleeps {{ r.max_occupancy }} · Free WiFi · Air conditioning · Private bathroom</p>
+      <p class="ok-text">Free cancellation before arrival · Pay deposit online</p>
+    </div>
+    <div class="room-price">
+      <div class="night">{{ r.nightly_rate_mad }} MAD / night</div>
+      <div class="total">{{ r.stay_total_mad }} MAD</div>
+      <div class="night">Total for {{ nights }} night{{ 's' if nights != 1 else '' }}</div>
+      <a class="btn-reserve" href="/checkout?check_in={{ check_in }}&check_out={{ check_out }}&room_id={{ r.room_id }}">I'll reserve</a>
+    </div>
+  </article>
+  {% endfor %}
+  {% else %}
+  <div class="panel">
+    <p>No rooms free for these dates. Try other nights.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
