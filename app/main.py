@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
@@ -8,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.status import HTTP_303_SEE_OTHER
 
 from . import db
+from .property import PROPERTY, room_photo
 
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE / "templates"))
@@ -22,6 +24,8 @@ def render(request: Request, name: str, **context):
     context["request"] = request
     context.setdefault("error", None)
     context.setdefault("room_slots", ROOM_SLOTS)
+    context.setdefault("selected_room_ids", [])
+    context.setdefault("property", PROPERTY)
     return templates.TemplateResponse(request=request, name=name, context=context)
 
 
@@ -31,6 +35,17 @@ def today():
 
 def go(path: str):
     return RedirectResponse(path, status_code=HTTP_303_SEE_OTHER)
+
+
+def with_room_photos(rooms, nights: int = 1):
+    out = []
+    for row in rooms:
+        item = dict(row)
+        item["photo"] = room_photo(item.get("type_name") or "")
+        rate = float(item.get("nightly_rate_mad") or 0)
+        item["stay_total_mad"] = round(rate * max(nights, 1), 2)
+        out.append(item)
+    return out
 
 
 def booking_form_lists():
@@ -53,14 +68,204 @@ def picked_rooms(room_ids: list[str], guest_counts: list[str]):
     return rooms, counts
 
 
+def nights_between(check_in: str, check_out: str) -> int:
+    start = date.fromisoformat(check_in)
+    end = date.fromisoformat(check_out)
+    return (end - start).days
+
+
+# Guest portal
+
+
 @app.get("/", response_class=HTMLResponse)
-def overview(request: Request):
+def guest_home(request: Request):
+    t = today()
+    return render(
+        request,
+        "guest/home.html",
+        today=t,
+        check_in=str(t),
+        check_out=str(t + timedelta(days=1)),
+    )
+
+
+@app.get("/rooms", response_class=HTMLResponse)
+def guest_rooms(
+    request: Request,
+    check_in: str,
+    check_out: str,
+    guests: int = 2,
+):
+    try:
+        nights = max(nights_between(check_in, check_out), 1)
+        rooms = with_room_photos(
+            db.fetch_all(
+                "SELECT * FROM rooms_available(%s::date, %s::date)",
+                (check_in, check_out),
+            ),
+            nights,
+        )
+        error = None
+    except Exception as exc:
+        nights = 1
+        rooms = []
+        error = str(exc)
+    return render(
+        request,
+        "guest/rooms.html",
+        today=today(),
+        check_in=check_in,
+        check_out=check_out,
+        guests=guests,
+        nights=nights,
+        rooms=rooms,
+        error=error,
+    )
+
+
+@app.get("/checkout", response_class=HTMLResponse)
+def guest_checkout_get(request: Request, check_in: str, check_out: str, room_id: int):
+    room = db.fetch_one(
+        """
+        SELECT r.room_id, r.room_no, t.type_name, t.max_occupancy,
+               rate_for_date(t.room_type_id, business_today()) AS nightly_rate_mad
+        FROM room r
+        JOIN room_type t ON t.room_type_id = r.room_type_id
+        WHERE r.room_id = %s
+        """,
+        (room_id,),
+    )
+    if not room:
+        return go("/")
+
+    nights = max(nights_between(check_in, check_out), 1)
+    total = float(room["nightly_rate_mad"] or 0) * nights
+    deposit = round(total * 0.30, 2)
+    room = dict(room)
+    room["photo"] = room_photo(room.get("type_name") or "")
+
+    return render(
+        request,
+        "guest/checkout.html",
+        today=today(),
+        check_in=check_in,
+        check_out=check_out,
+        room=room,
+        nights=nights,
+        total_mad=round(total, 2),
+        deposit_mad=deposit,
+        card_brands=db.fetch_all(
+            "SELECT brand_name FROM card_brand ORDER BY brand_name"
+        ),
+    )
+
+
+@app.post("/checkout")
+def guest_checkout_post(
+    request: Request,
+    check_in: str = Form(...),
+    check_out: str = Form(...),
+    room_id: int = Form(...),
+    first_name: str = Form(...),
+    last_name: str = Form(...),
+    email: str = Form(...),
+    phone: str = Form(...),
+    num_guests: int = Form(...),
+    id_doc_number: str = Form(""),
+    amount_mad: float = Form(...),
+    card_brand: str = Form(...),
+    card_last4: str = Form(...),
+    auth_code: str = Form(...),
+):
+    try:
+        guest_id = db.add_guest(
+            first_name,
+            last_name,
+            email,
+            phone,
+            None,
+            id_doc_number or None,
+        )
+        res_id = db.create_reservation(
+            guest_id,
+            check_in,
+            check_out,
+            "Website",
+            [room_id],
+            [num_guests],
+        )
+        db.add_payment(
+            res_id,
+            amount_mad,
+            "CARD",
+            card_brand=card_brand,
+            card_last4=card_last4,
+            auth_code=auth_code,
+        )
+        try:
+            db.execute("SELECT set_reservation_status(%s, %s)", (res_id, "confirmed"))
+        except Exception:
+            pass
+        return go(f"/done/{res_id}")
+    except Exception as exc:
+        room = db.fetch_one(
+            """
+            SELECT r.room_id, r.room_no, t.type_name, t.max_occupancy,
+                   rate_for_date(t.room_type_id, business_today()) AS nightly_rate_mad
+            FROM room r
+            JOIN room_type t ON t.room_type_id = r.room_type_id
+            WHERE r.room_id = %s
+            """,
+            (room_id,),
+        )
+        nights = max(nights_between(check_in, check_out), 1)
+        total = float((room or {}).get("nightly_rate_mad") or 0) * nights
+        deposit = round(total * 0.30, 2)
+        if room:
+            room = dict(room)
+            room["photo"] = room_photo(room.get("type_name") or "")
+        return render(
+            request,
+            "guest/checkout.html",
+            today=today(),
+            check_in=check_in,
+            check_out=check_out,
+            room=room,
+            nights=nights,
+            total_mad=round(total, 2),
+            deposit_mad=deposit,
+            card_brands=db.fetch_all(
+                "SELECT brand_name FROM card_brand ORDER BY brand_name"
+            ),
+            error=str(exc),
+        )
+
+
+@app.get("/done/{res_id}", response_class=HTMLResponse)
+def guest_done(request: Request, res_id: int):
+    booking = db.fetch_one("SELECT * FROM reservation_detail(%s)", (res_id,))
+    if not booking:
+        return go("/")
+    return render(
+        request,
+        "guest/done.html",
+        today=today(),
+        booking=booking,
+        rooms=db.fetch_all("SELECT * FROM reservation_rooms(%s)", (res_id,)),
+    )
+
+
+# Host desk
+
+
+@app.get("/host", response_class=HTMLResponse)
+def host_overview(request: Request):
     free = db.fetch_all(
         "SELECT * FROM rooms_available(business_today(), business_today() + 1)"
     )
     return render(
         request,
-        "overview.html",
+        "host/overview.html",
         today=today(),
         arrivals=db.fetch_all("SELECT * FROM expected_arrivals()"),
         free_tonight=len(free),
@@ -68,21 +273,21 @@ def overview(request: Request):
     )
 
 
-@app.get("/availability", response_class=HTMLResponse)
-def availability_get(request: Request):
+@app.get("/host/availability", response_class=HTMLResponse)
+def host_availability_get(request: Request):
     t = today()
     return render(
         request,
-        "availability.html",
+        "host/availability.html",
         today=t,
         check_in=str(t),
-        check_out=str(t),
+        check_out=str(t + timedelta(days=1)),
         rooms=None,
     )
 
 
-@app.post("/availability", response_class=HTMLResponse)
-def availability_post(
+@app.post("/host/availability", response_class=HTMLResponse)
+def host_availability_post(
     request: Request,
     check_in: str = Form(...),
     check_out: str = Form(...),
@@ -96,10 +301,9 @@ def availability_post(
     except Exception as exc:
         rooms = []
         error = str(exc)
-
     return render(
         request,
-        "availability.html",
+        "host/availability.html",
         today=today(),
         check_in=check_in,
         check_out=check_out,
@@ -108,21 +312,21 @@ def availability_post(
     )
 
 
-@app.get("/reservations", response_class=HTMLResponse)
-def reservations(request: Request):
+@app.get("/host/reservations", response_class=HTMLResponse)
+def host_reservations(request: Request):
     return render(
         request,
-        "reservations.html",
+        "host/reservations.html",
         today=today(),
         rows=db.fetch_all("SELECT * FROM reservation_summary ORDER BY res_id"),
     )
 
 
-@app.get("/reservations/{res_id}", response_class=HTMLResponse)
-def reservation_detail_page(request: Request, res_id: int):
+@app.get("/host/reservations/{res_id}", response_class=HTMLResponse)
+def host_reservation_detail(request: Request, res_id: int):
     booking = db.fetch_one("SELECT * FROM reservation_detail(%s)", (res_id,))
     if not booking:
-        return go("/reservations")
+        return go("/host/reservations")
 
     next_status = {
         "pending": ["confirmed", "cancelled"],
@@ -131,7 +335,7 @@ def reservation_detail_page(request: Request, res_id: int):
     }
     return render(
         request,
-        "reservation_detail.html",
+        "host/reservation_detail.html",
         today=today(),
         booking=booking,
         rooms=db.fetch_all("SELECT * FROM reservation_rooms(%s)", (res_id,)),
@@ -145,8 +349,8 @@ def reservation_detail_page(request: Request, res_id: int):
     )
 
 
-@app.post("/reservations/{res_id}/payments")
-def add_payment_route(
+@app.post("/host/reservations/{res_id}/payments")
+def host_add_payment(
     res_id: int,
     amount_mad: float = Form(...),
     payment_method: str = Form(...),
@@ -169,45 +373,54 @@ def add_payment_route(
             bank_name=bank_name,
             transfer_ref=transfer_ref,
         )
-        return go(f"/reservations/{res_id}")
+        return go(f"/host/reservations/{res_id}")
     except Exception as exc:
-        return go(f"/reservations/{res_id}?error={quote(str(exc))}")
+        return go(f"/host/reservations/{res_id}?error={quote(str(exc))}")
 
 
-@app.post("/reservations/{res_id}/status")
-def change_status(res_id: int, status: str = Form(...)):
+@app.post("/host/reservations/{res_id}/status")
+def host_change_status(res_id: int, status: str = Form(...)):
     try:
         db.execute("SELECT set_reservation_status(%s, %s)", (res_id, status))
-        return go(f"/reservations/{res_id}")
+        return go(f"/host/reservations/{res_id}")
     except Exception as exc:
-        return go(f"/reservations/{res_id}?error={quote(str(exc))}")
+        return go(f"/host/reservations/{res_id}?error={quote(str(exc))}")
 
 
-@app.get("/arrivals", response_class=HTMLResponse)
-def arrivals(request: Request):
+@app.get("/host/arrivals", response_class=HTMLResponse)
+def host_arrivals(request: Request):
     return render(
         request,
-        "arrivals.html",
+        "host/arrivals.html",
         today=today(),
         rows=db.fetch_all("SELECT * FROM expected_arrivals()"),
     )
 
 
-@app.get("/new", response_class=HTMLResponse)
-def new_reservation_get(request: Request):
+@app.get("/host/new", response_class=HTMLResponse)
+def host_new_get(request: Request):
     t = today()
+    check_in = request.query_params.get("check_in") or str(t)
+    check_out = request.query_params.get("check_out") or str(t)
+    selected = []
+    for value in request.query_params.getlist("room_id"):
+        try:
+            selected.append(int(value))
+        except ValueError:
+            pass
     return render(
         request,
-        "new_booking.html",
+        "host/new_booking.html",
         today=t,
-        check_in=str(t),
-        check_out=str(t),
+        check_in=check_in,
+        check_out=check_out,
+        selected_room_ids=selected,
         **booking_form_lists(),
     )
 
 
-@app.post("/new")
-async def new_reservation_post(request: Request):
+@app.post("/host/new")
+async def host_new_post(request: Request):
     form = await request.form()
     guest_id = int(form["guest_id"])
     check_in_date = str(form["check_in_date"])
@@ -228,11 +441,11 @@ async def new_reservation_post(request: Request):
             rooms,
             counts,
         )
-        return go(f"/reservations/{res_id}")
+        return go(f"/host/reservations/{res_id}")
     except Exception as exc:
         return render(
             request,
-            "new_booking.html",
+            "host/new_booking.html",
             today=today(),
             check_in=check_in_date,
             check_out=check_out_date,
@@ -241,8 +454,8 @@ async def new_reservation_post(request: Request):
         )
 
 
-@app.post("/guests")
-def create_guest(
+@app.post("/host/guests")
+def host_create_guest(
     first_name: str = Form(...),
     last_name: str = Form(...),
     email: str = Form(""),
@@ -258,4 +471,4 @@ def create_guest(
         nationality or None,
         id_doc_number or None,
     )
-    return go("/new")
+    return go("/host/new")
