@@ -59,13 +59,13 @@ INSERT INTO room_reservation (res_id, room_id, num_guests, agreed_rate_mad) VALU
   (1, 1, 2, rate_for_date(1, business_today() - 10)),
   (1, 2, 2, rate_for_date(1, business_today() - 10));
 
-UPDATE reservation SET status = 'confirmed' WHERE res_id = 1;
-
 INSERT INTO payment (res_id, payment_date, amount_mad, payment_method)
 VALUES (1, business_today() - 9, 900.00, 'CARD');
 
 INSERT INTO card_payment (payment_id, card_brand, card_last4, auth_code)
 VALUES (1, 'Visa', '4242', 'AUTH-DEMO-01');
+
+UPDATE reservation SET status = 'confirmed' WHERE res_id = 1;
 
 INSERT INTO reservation (guest_id, booking_date, check_in_date, check_out_date, status, channel, special_requests)
 VALUES (
@@ -80,10 +80,6 @@ VALUES (
 
 INSERT INTO room_reservation (res_id, room_id, num_guests, agreed_rate_mad) VALUES
   (2, 5, 2, rate_for_date(2, business_today() - 2));
-
-UPDATE reservation
-SET hold_until = clock_timestamp() + make_interval(mins => pending_hold_minutes())
-WHERE res_id = 2;
 
 INSERT INTO reservation (guest_id, booking_date, check_in_date, check_out_date, status, channel)
 VALUES (

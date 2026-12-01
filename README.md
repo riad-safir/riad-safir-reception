@@ -9,7 +9,7 @@ Stack:
 - PostgreSQL for schema views rules and sample data
 - FastAPI + Jinja pages
 - Tailwind CDN + DaisyUI
-- Money is MAD only
+- Balances are in MAD. Cash can be recorded in MAD or EUR.
 
 Two faces on one database:
 - Guest site `/` book a stay like a small booking portal
@@ -56,3 +56,15 @@ SELECT * FROM expected_arrivals();
 
 Booking rules live in SQL not in the python layer
 Team members should be able to explain the tables and those functions
+
+Pending bookings leave rooms available until confirmation. PostgreSQL checks
+availability and the 30% deposit on confirmation and requires the balance to
+be settled before check-in. Each room type must have a room and a rate by commit.
+
+For EUR cash, enter the MAD equivalent in **Amount MAD** and the cash received
+in **Original amount (EUR cash only)**. The receipt shows both amounts.
+
+To apply these changes to an existing team database, apply `sql/02_views.sql`
+and `sql/04_rules.sql` in that order with `psql -X -v ON_ERROR_STOP=1`. The
+scripts preserve bookings and receipts. Use `make db` to load fresh sample data
+into a disposable database.

@@ -26,8 +26,7 @@
 
 {% if booking.status == 'pending' %}
 <div class="host-card">
-  <p style="margin:0">Next: take at least the deposit ({{ booking.deposit_required_mad }} MAD) then set confirmed.
-  {% if booking.hold_until %} Hold until {{ booking.hold_until }}.{% endif %}</p>
+  <p style="margin:0">Take at least {{ booking.deposit_required_mad }} MAD and confirm the booking to secure the rooms.</p>
 </div>
 {% elif booking.status == 'confirmed' %}
 <div class="host-card">
@@ -60,7 +59,7 @@
     <h2>Payments</h2>
     <ul style="margin:0 0 1rem; padding-left:1.1rem">
       {% for p in payments %}
-      <li>#{{ p.payment_id }} · {{ p.payment_date }} · {{ p.payment_method }} · {{ p.amount_mad }} MAD</li>
+      <li>#{{ p.payment_id }} · {{ p.payment_date }} · {{ p.payment_method }} · {{ p.amount_mad }} MAD{% if p.currency_code == 'EUR' %} ({{ p.amount_in_currency }} EUR received){% endif %}</li>
       {% else %}
       <li class="muted">None yet</li>
       {% endfor %}
@@ -115,6 +114,17 @@
         <input name="auth_code" maxlength="40" pattern="[A-Za-z0-9\-]{4,40}" placeholder="AUTH-7781">
       </label>
     </div>
+    <label class="field">
+      <span>Currency (CASH)</span>
+      <select name="currency_code">
+        <option value="MAD">MAD</option>
+        <option value="EUR">EUR</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Original amount (EUR cash only)</span>
+      <input type="number" step="0.01" min="0.01" max="1000000" name="amount_in_currency" placeholder="50.00">
+    </label>
     <label class="field">
       <span>Receipt (CASH)</span>
       <input name="receipt_no" maxlength="40" pattern="[A-Za-z0-9\-]{3,40}" placeholder="R-15">

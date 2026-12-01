@@ -1,10 +1,10 @@
 {% extends "guest/base.html" %}
-{% block title %}Booking confirmed · {{ property.name }}{% endblock %}
+{% block title %}Reservation · {{ property.name }}{% endblock %}
 {% block content %}
 <div class="bk-wrap">
   <div class="done-card panel">
-    <p class="ok-text" style="margin:0 0 0.5rem">Confirmed</p>
-    <h1>You are booked</h1>
+    <p style="margin:0 0 0.5rem">{{ booking.status | capitalize }}</p>
+    <h1>{{ "You are booked" if booking.status == "confirmed" else "Reservation details" }}</h1>
     <p class="muted">
       Reservation #{{ booking.res_id }} for {{ booking.guest_name }}
     </p>

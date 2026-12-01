@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
 from urllib.parse import quote
 
@@ -74,6 +75,10 @@ def nights_between(check_in: str, check_out: str) -> int:
     return (end - start).days
 
 
+def deposit_for(total: Decimal) -> Decimal:
+    return (total * Decimal("0.30")).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+
+
 # Guest portal
 
 
@@ -139,8 +144,8 @@ def guest_checkout_get(request: Request, check_in: str, check_out: str, room_id:
         return go("/")
 
     nights = max(nights_between(check_in, check_out), 1)
-    total = float(room["nightly_rate_mad"] or 0) * nights
-    deposit = round(total * 0.30, 2)
+    total = (room["nightly_rate_mad"] or Decimal(0)) * nights
+    deposit = deposit_for(total)
     room = dict(room)
     room["photo"] = room_photo(room.get("type_name") or "")
 
@@ -172,40 +177,25 @@ def guest_checkout_post(
     phone: str = Form(...),
     num_guests: int = Form(...),
     id_doc_number: str = Form(""),
-    amount_mad: float = Form(...),
+    amount_mad: Decimal = Form(...),
     card_brand: str = Form(...),
     card_last4: str = Form(...),
     auth_code: str = Form(...),
 ):
     try:
-        guest_id = db.add_guest(
-            first_name,
-            last_name,
-            email,
-            phone,
-            None,
-            id_doc_number or None,
-        )
-        res_id = db.create_reservation(
-            guest_id,
-            check_in,
-            check_out,
-            "Website",
-            [room_id],
-            [num_guests],
-        )
-        db.add_payment(
-            res_id,
-            amount_mad,
-            "CARD",
-            card_brand=card_brand,
-            card_last4=card_last4,
-            auth_code=auth_code,
-        )
-        try:
-            db.execute("SELECT set_reservation_status(%s, %s)", (res_id, "confirmed"))
-        except Exception:
-            pass
+        with db.get_conn() as conn:
+            guest_id = db.add_guest(
+                first_name, last_name, email, phone, id_doc_number=id_doc_number or None,
+                conn=conn,
+            )
+            res_id = db.create_reservation(
+                guest_id, check_in, check_out, "Website", [room_id], [num_guests], conn=conn,
+            )
+            db.add_payment(
+                res_id, amount_mad, "CARD", card_brand=card_brand,
+                card_last4=card_last4, auth_code=auth_code, conn=conn,
+            )
+            conn.execute("SELECT set_reservation_status(%s, %s)", (res_id, "confirmed"))
         return go(f"/done/{res_id}")
     except Exception as exc:
         room = db.fetch_one(
@@ -219,8 +209,8 @@ def guest_checkout_post(
             (room_id,),
         )
         nights = max(nights_between(check_in, check_out), 1)
-        total = float((room or {}).get("nightly_rate_mad") or 0) * nights
-        deposit = round(total * 0.30, 2)
+        total = ((room or {}).get("nightly_rate_mad") or Decimal(0)) * nights
+        deposit = deposit_for(total)
         if room:
             room = dict(room)
             room["photo"] = room_photo(room.get("type_name") or "")
@@ -352,12 +342,14 @@ def host_reservation_detail(request: Request, res_id: int):
 @app.post("/host/reservations/{res_id}/payments")
 def host_add_payment(
     res_id: int,
-    amount_mad: float = Form(...),
+    amount_mad: Decimal = Form(...),
     payment_method: str = Form(...),
     card_brand: str = Form(""),
     card_last4: str = Form(""),
     auth_code: str = Form(""),
     receipt_no: str = Form(""),
+    currency_code: str = Form("MAD"),
+    amount_in_currency: Decimal | None = Form(None),
     bank_name: str = Form(""),
     transfer_ref: str = Form(""),
 ):
@@ -370,6 +362,8 @@ def host_add_payment(
             card_last4=card_last4,
             auth_code=auth_code,
             receipt_no=receipt_no,
+            currency_code=currency_code,
+            amount_in_currency=amount_in_currency,
             bank_name=bank_name,
             transfer_ref=transfer_ref,
         )

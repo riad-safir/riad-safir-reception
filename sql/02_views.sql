@@ -1,9 +1,6 @@
 BEGIN;
 SET LOCAL search_path TO myriad, pg_catalog;
 
-ALTER TABLE reservation
-  ADD COLUMN IF NOT EXISTS hold_until timestamptz;
-
 CREATE OR REPLACE FUNCTION rate_for_date(p_room_type_id integer, p_date date)
 RETURNS numeric
 LANGUAGE sql
@@ -53,32 +50,7 @@ SELECT
     GREATEST(paid_mad - charge_mad, 0) AS credit_mad
 FROM totals;
 
--- stay nights half open check_in to check_out same day turnover ok
-CREATE OR REPLACE FUNCTION pending_hold_minutes()
-RETURNS integer
-LANGUAGE sql
-IMMUTABLE
-AS $$
-  SELECT 15;
-$$;
-
-CREATE OR REPLACE FUNCTION reservation_holds_room(
-    p_status varchar,
-    p_hold_until timestamptz
-)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-AS $$
-  SELECT
-       p_status IN ('confirmed', 'checked-in')
-    OR (
-         p_status = 'pending'
-     AND p_hold_until IS NOT NULL
-     AND p_hold_until > clock_timestamp()
-    );
-$$;
-
+-- Confirmed and checked-in stays block nights from check-in up to checkout.
 CREATE OR REPLACE FUNCTION rooms_available(
     p_check_in  date,
     p_check_out date,
@@ -112,7 +84,7 @@ AS $$
       FROM room_reservation rr
       JOIN reservation r ON r.res_id = rr.res_id
       WHERE rr.room_id = rm.room_id
-        AND reservation_holds_room(r.status, r.hold_until)
+        AND r.status IN ('confirmed', 'checked-in')
         AND r.check_in_date  < p_check_out
         AND r.check_out_date > p_check_in
     )
@@ -179,7 +151,6 @@ SELECT
     r.check_in_date,
     r.check_out_date,
     r.channel,
-    r.hold_until,
     g.first_name || ' ' || g.last_name AS guest_name,
     f.charge_mad,
     f.paid_mad,
@@ -211,7 +182,6 @@ RETURNS TABLE (
     status varchar,
     channel varchar,
     special_requests text,
-    hold_until timestamptz,
     guest_name text,
     nights integer,
     room_count integer,
@@ -233,7 +203,6 @@ AS $$
       r.status,
       r.channel,
       r.special_requests,
-      r.hold_until,
       g.first_name || ' ' || g.last_name AS guest_name,
       f.nights,
       f.room_count,
@@ -264,21 +233,27 @@ AS $$
   ORDER BY rm.room_no;
 $$;
 
-CREATE OR REPLACE FUNCTION reservation_payments(p_res_id integer)
+DROP FUNCTION IF EXISTS reservation_payments(integer);
+
+CREATE FUNCTION reservation_payments(p_res_id integer)
 RETURNS TABLE (
     payment_id integer,
     payment_date date,
     amount_mad numeric,
-    payment_method varchar
+    payment_method varchar,
+    currency_code varchar,
+    amount_in_currency numeric
 )
 LANGUAGE sql
 STABLE
 SET search_path TO myriad, pg_catalog
 AS $$
-  SELECT payment_id, payment_date, amount_mad, payment_method
-  FROM payment
-  WHERE res_id = p_res_id
-  ORDER BY payment_id;
+  SELECT p.payment_id, p.payment_date, p.amount_mad, p.payment_method,
+         c.currency_code, c.amount_in_currency
+  FROM payment p
+  LEFT JOIN cash_payment c USING (payment_id)
+  WHERE p.res_id = p_res_id
+  ORDER BY p.payment_id;
 $$;
 
 COMMIT;
