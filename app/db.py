@@ -39,18 +39,23 @@ def fetch_all(sql, params=None):
         return conn.execute(sql, params).fetchall()
 
 
-def fetch_one(sql, params=None):
+def fetch_one(sql, params=None, *, conn=None):
+    if conn is not None:
+        return conn.execute(sql, params).fetchone()
     with get_conn() as conn:
         return conn.execute(sql, params).fetchone()
 
 
-def execute(sql, params=None):
+def execute(sql, params=None, *, conn=None):
+    if conn is not None:
+        cur = conn.execute(sql, params)
+        return cur.fetchall() if cur.description else []
     with get_conn() as conn:
         cur = conn.execute(sql, params)
         return cur.fetchall() if cur.description else []
 
 
-def add_payment(res_id, amount_mad, payment_method, **extra):
+def add_payment(res_id, amount_mad, payment_method, *, conn=None, **extra):
     currency = extra.get("currency_code") or "MAD"
     amount_in_currency = extra.get("amount_in_currency")
     if amount_in_currency in (None, ""):
@@ -84,16 +89,25 @@ def add_payment(res_id, amount_mad, payment_method, **extra):
             currency,
             amount_in_currency,
         ),
+        conn=conn,
     )
     return row["payment_id"]
 
 
 def create_reservation(
-    guest_id, check_in_date, check_out_date, channel, room_ids, guest_counts
+    guest_id,
+    check_in_date,
+    check_out_date,
+    channel,
+    room_ids,
+    guest_counts,
+    *,
+    conn=None,
 ):
     row = fetch_one(
         "SELECT create_reservation(%s, %s::date, %s::date, %s, %s::int[], %s::int[]) AS res_id",
         (guest_id, check_in_date, check_out_date, channel, room_ids, guest_counts),
+        conn=conn,
     )
     return row["res_id"]
 
@@ -105,9 +119,12 @@ def add_guest(
     phone=None,
     nationality=None,
     id_doc_number=None,
+    *,
+    conn=None,
 ):
     row = fetch_one(
         "SELECT add_guest(%s, %s, %s, %s, %s, %s) AS guest_id",
         (first_name, last_name, email, phone, nationality, id_doc_number),
+        conn=conn,
     )
     return row["guest_id"]

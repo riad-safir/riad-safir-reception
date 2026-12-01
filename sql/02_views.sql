@@ -268,21 +268,27 @@ AS $$
   ORDER BY rm.room_no;
 $$;
 
+DROP FUNCTION IF EXISTS reservation_payments(integer);
+
 CREATE OR REPLACE FUNCTION reservation_payments(p_res_id integer)
 RETURNS TABLE (
     payment_id integer,
     payment_date date,
     amount_mad numeric,
-    payment_method varchar
+    payment_method varchar,
+    currency_code varchar,
+    amount_in_currency numeric
 )
 LANGUAGE sql
 STABLE
 SET search_path TO myriad, pg_catalog
 AS $$
-  SELECT payment_id, payment_date, amount_mad, payment_method
-  FROM payment
-  WHERE res_id = p_res_id
-  ORDER BY payment_id;
+  SELECT p.payment_id, p.payment_date, p.amount_mad, p.payment_method,
+         c.currency_code, c.amount_in_currency
+  FROM payment p
+  LEFT JOIN cash_payment c ON c.payment_id = p.payment_id
+  WHERE p.res_id = p_res_id
+  ORDER BY p.payment_id;
 $$;
 
 COMMIT;

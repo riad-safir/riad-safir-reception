@@ -70,7 +70,6 @@ CREATE TABLE reservation (
                      )),
     channel          varchar(60) NOT NULL CHECK (btrim(channel) <> ''),
     special_requests text,
-    hold_until       timestamptz,
     CONSTRAINT reservation_stay_dates CHECK (check_out_date > check_in_date),
     CONSTRAINT booking_before_stay    CHECK (booking_date <= check_in_date)
 );

@@ -346,31 +346,39 @@ def guest_checkout_post(
             )
         doc = clean_id_doc(id_doc_number)
 
-        guest_id = db.add_guest(
-            first_name,
-            last_name,
-            email,
-            phone,
-            None,
-            doc,
-        )
-        res_id = db.create_reservation(
-            guest_id,
-            check_in,
-            check_out,
-            "Website",
-            [room_id],
-            [num_guests],
-        )
-        db.add_payment(
-            res_id,
-            amount_mad,
-            "CARD",
-            card_brand=card_brand,
-            card_last4=card_last4,
-            auth_code=auth_code,
-        )
-        db.execute("SELECT set_reservation_status(%s, %s)", (res_id, "confirmed"))
+        with db.get_conn() as conn:
+            guest_id = db.add_guest(
+                first_name,
+                last_name,
+                email,
+                phone,
+                None,
+                doc,
+                conn=conn,
+            )
+            res_id = db.create_reservation(
+                guest_id,
+                check_in,
+                check_out,
+                "Website",
+                [room_id],
+                [num_guests],
+                conn=conn,
+            )
+            db.add_payment(
+                res_id,
+                amount_mad,
+                "CARD",
+                card_brand=card_brand,
+                card_last4=card_last4,
+                auth_code=auth_code,
+                conn=conn,
+            )
+            db.execute(
+                "SELECT set_reservation_status(%s, %s)",
+                (res_id, "confirmed"),
+                conn=conn,
+            )
         return go(f"/booking/{res_id}")
     except Exception as exc:
         return checkout_error_page(

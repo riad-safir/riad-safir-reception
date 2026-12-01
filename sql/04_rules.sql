@@ -535,4 +535,58 @@ AS $$
   RETURNING guest_id;
 $$;
 
+CREATE OR REPLACE FUNCTION assert_room_type_inventory(p_room_type_id integer)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path TO myriad, pg_catalog
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM room_type WHERE room_type_id = p_room_type_id)
+     AND (
+          NOT EXISTS (SELECT 1 FROM room WHERE room_type_id = p_room_type_id)
+       OR NOT EXISTS (SELECT 1 FROM room_rate WHERE room_type_id = p_room_type_id)
+     ) THEN
+    RAISE EXCEPTION 'Room type % needs at least one physical room and one rate.',
+      p_room_type_id
+      USING ERRCODE = '23514';
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION trg_room_type_inventory()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO myriad, pg_catalog
+AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'room_type' THEN
+    PERFORM assert_room_type_inventory(NEW.room_type_id);
+  ELSE
+    PERFORM assert_room_type_inventory(OLD.room_type_id);
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS room_type_needs_inventory ON room_type;
+CREATE CONSTRAINT TRIGGER room_type_needs_inventory
+  AFTER INSERT OR UPDATE OF room_type_id ON room_type
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION trg_room_type_inventory();
+
+DROP TRIGGER IF EXISTS room_keeps_inventory ON room;
+CREATE CONSTRAINT TRIGGER room_keeps_inventory
+  AFTER DELETE OR UPDATE OF room_type_id ON room
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION trg_room_type_inventory();
+
+DROP TRIGGER IF EXISTS rate_keeps_inventory ON room_rate;
+CREATE CONSTRAINT TRIGGER rate_keeps_inventory
+  AFTER DELETE OR UPDATE OF room_type_id ON room_rate
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION trg_room_type_inventory();
+
+SELECT assert_room_type_inventory(room_type_id) FROM room_type;
+
+
 COMMIT;
