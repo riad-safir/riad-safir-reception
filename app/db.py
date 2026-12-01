@@ -52,9 +52,21 @@ def execute(sql, params=None):
 
 def add_payment(res_id, amount_mad, payment_method, **extra):
     row = fetch_one(
-        "SELECT add_payment(%s, %s, %s, %s, %s, %s, %s, %s, %s) AS payment_id",
+        """
+        SELECT add_payment(
+            %s::integer,
+            %s::numeric,
+            %s::varchar,
+            %s::varchar,
+            %s::varchar,
+            %s::varchar,
+            %s::varchar,
+            %s::varchar,
+            %s::varchar
+        ) AS payment_id
+        """,
         (
-            res_id,
+            int(res_id),
             amount_mad,
             payment_method,
             extra.get("card_brand") or None,
