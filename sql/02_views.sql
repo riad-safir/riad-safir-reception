@@ -47,10 +47,14 @@ totals AS (
     LEFT JOIN receipts p USING (res_id)
 )
 SELECT
-    totals.*,
-    CEIL(charge_mad * 30) / 100 AS deposit_required_mad,
-    GREATEST(charge_mad - paid_mad, 0) AS balance_due_mad,
-    GREATEST(paid_mad - charge_mad, 0) AS credit_mad
+    totals.res_id,
+    totals.nights,
+    totals.room_count,
+    ROUND(totals.charge_mad, 2) AS charge_mad,
+    ROUND(totals.paid_mad, 2) AS paid_mad,
+    ROUND(CEIL(totals.charge_mad * 30) / 100, 2) AS deposit_required_mad,
+    ROUND(GREATEST(totals.charge_mad - totals.paid_mad, 0), 2) AS balance_due_mad,
+    ROUND(GREATEST(totals.paid_mad - totals.charge_mad, 0), 2) AS credit_mad
 FROM totals;
 
 -- stay nights half open check_in to check_out same day turnover ok

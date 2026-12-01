@@ -4,10 +4,15 @@ SET LOCAL search_path TO myriad, pg_catalog;
 ALTER TABLE reservation
   ADD COLUMN IF NOT EXISTS hold_until timestamptz;
 
+-- Part 5 R8: cash may be MAD or EUR. PAYMENT.amount_mad is always the booked MAD.
+-- For MAD cash, amount_in_currency must equal amount_mad.
+-- For EUR cash, staff enter EUR received plus the MAD equivalent (no live FX).
 ALTER TABLE cash_payment DROP CONSTRAINT IF EXISTS cash_payment_currency_code_check;
 ALTER TABLE cash_payment DROP CONSTRAINT IF EXISTS cash_payment_currency_mad;
+ALTER TABLE cash_payment DROP CONSTRAINT IF EXISTS cash_payment_currency_mad_or_eur;
 ALTER TABLE cash_payment
-  ADD CONSTRAINT cash_payment_currency_mad CHECK (currency_code = 'MAD');
+  ADD CONSTRAINT cash_payment_currency_mad_or_eur
+  CHECK (currency_code IN ('MAD', 'EUR'));
 
 CREATE OR REPLACE FUNCTION assert_occupancy(p_room_id integer, p_num_guests integer)
 RETURNS void
@@ -297,6 +302,13 @@ DROP FUNCTION IF EXISTS record_payment(integer, numeric, varchar, varchar, varch
 DROP FUNCTION IF EXISTS create_booking(integer, date, date, varchar, integer, integer);
 DROP FUNCTION IF EXISTS register_guest(varchar, varchar, varchar, varchar);
 
+DROP FUNCTION IF EXISTS add_payment(
+  integer, numeric, varchar, varchar, varchar, varchar, varchar, varchar, varchar
+);
+DROP FUNCTION IF EXISTS add_payment(
+  integer, numeric, varchar, varchar, varchar, varchar, varchar, varchar, varchar, varchar, numeric
+);
+
 CREATE OR REPLACE FUNCTION add_payment(
     p_res_id integer,
     p_amount_mad numeric,
@@ -306,7 +318,9 @@ CREATE OR REPLACE FUNCTION add_payment(
     p_auth_code varchar DEFAULT NULL,
     p_receipt_no varchar DEFAULT NULL,
     p_bank_name varchar DEFAULT NULL,
-    p_transfer_ref varchar DEFAULT NULL
+    p_transfer_ref varchar DEFAULT NULL,
+    p_currency_code varchar DEFAULT 'MAD',
+    p_amount_in_currency numeric DEFAULT NULL
 )
 RETURNS integer
 LANGUAGE plpgsql
@@ -314,13 +328,15 @@ SET search_path TO myriad, pg_catalog
 AS $$
 DECLARE
   v_payment_id integer;
+  v_currency varchar;
+  v_cash_amount numeric;
 BEGIN
   INSERT INTO payment (res_id, amount_mad, payment_method)
   VALUES (p_res_id, p_amount_mad, p_method)
   RETURNING payment_id INTO v_payment_id;
 
   IF p_amount_mad IS NULL OR p_amount_mad <= 0 OR p_amount_mad > 1000000 THEN
-    RAISE EXCEPTION 'Amount must be between 0.01 and 1000000 MAD'
+    RAISE EXCEPTION 'Booked amount must be between 0.01 and 1000000 MAD'
       USING ERRCODE = '23514';
   END IF;
 
@@ -346,10 +362,24 @@ BEGIN
       RAISE EXCEPTION 'CASH receipt example: R-15'
         USING ERRCODE = '23514';
     END IF;
+    v_currency := COALESCE(NULLIF(trim(p_currency_code), ''), 'MAD');
+    IF v_currency NOT IN ('MAD', 'EUR') THEN
+      RAISE EXCEPTION 'Cash currency must be MAD or EUR'
+        USING ERRCODE = '23514';
+    END IF;
+    v_cash_amount := COALESCE(p_amount_in_currency, p_amount_mad);
+    IF v_cash_amount IS NULL OR v_cash_amount <= 0 OR v_cash_amount > 1000000 THEN
+      RAISE EXCEPTION 'Cash amount in currency must be between 0.01 and 1000000'
+        USING ERRCODE = '23514';
+    END IF;
+    IF v_currency = 'MAD' AND v_cash_amount <> p_amount_mad THEN
+      RAISE EXCEPTION 'For MAD cash, original and booked MAD amounts must match'
+        USING ERRCODE = '23514';
+    END IF;
     INSERT INTO cash_payment (
       payment_id, currency_code, amount_in_currency, receipt_no
     )
-    VALUES (v_payment_id, 'MAD', p_amount_mad, p_receipt_no);
+    VALUES (v_payment_id, v_currency, v_cash_amount, p_receipt_no);
   ELSIF p_method = 'TRANSFER' THEN
     IF p_bank_name IS NULL OR NOT EXISTS (
       SELECT 1 FROM bank WHERE bank_name = p_bank_name

@@ -127,7 +127,8 @@ CREATE TABLE cash_payment (
     payment_id         integer PRIMARY KEY
                        REFERENCES payment (payment_id)
                        ON UPDATE RESTRICT ON DELETE RESTRICT,
-    currency_code      varchar(3) NOT NULL DEFAULT 'MAD' CHECK (currency_code = 'MAD'),
+    currency_code      varchar(3) NOT NULL DEFAULT 'MAD'
+                       CHECK (currency_code IN ('MAD', 'EUR')),
     amount_in_currency numeric(10, 2) NOT NULL
                        CHECK (amount_in_currency > 0 AND amount_in_currency <= 1000000),
     receipt_no         varchar(40) NOT NULL

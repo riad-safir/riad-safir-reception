@@ -51,6 +51,10 @@ def execute(sql, params=None):
 
 
 def add_payment(res_id, amount_mad, payment_method, **extra):
+    currency = extra.get("currency_code") or "MAD"
+    amount_in_currency = extra.get("amount_in_currency")
+    if amount_in_currency in (None, ""):
+        amount_in_currency = amount_mad if currency == "MAD" else None
     row = fetch_one(
         """
         SELECT add_payment(
@@ -62,7 +66,9 @@ def add_payment(res_id, amount_mad, payment_method, **extra):
             %s::varchar,
             %s::varchar,
             %s::varchar,
-            %s::varchar
+            %s::varchar,
+            %s::varchar,
+            %s::numeric
         ) AS payment_id
         """,
         (
@@ -75,6 +81,8 @@ def add_payment(res_id, amount_mad, payment_method, **extra):
             extra.get("receipt_no") or None,
             extra.get("bank_name") or None,
             extra.get("transfer_ref") or None,
+            currency,
+            amount_in_currency,
         ),
     )
     return row["payment_id"]
