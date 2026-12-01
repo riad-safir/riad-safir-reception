@@ -1,0 +1,46 @@
+{% extends "host/base.html" %}
+{% block title %}Bookings · Host desk{% endblock %}
+{% block content %}
+<div class="host-top">
+  <div>
+    <h1>Bookings</h1>
+    <p>All reservations. Open one to take payment or change status.</p>
+  </div>
+  <a class="btn-host" href="/host/new">New booking</a>
+</div>
+
+<div class="host-card">
+  <div class="table-wrap">
+    <table class="host-table">
+      <thead>
+        <tr>
+          <th>Id</th>
+          <th>Guest</th>
+          <th>Dates</th>
+          <th>Status</th>
+          <th>Charge</th>
+          <th>Paid</th>
+          <th>Balance</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>#{{ r.res_id }}</td>
+          <td>{{ r.guest_name }}</td>
+          <td>{{ r.check_in_date }} to {{ r.check_out_date }}</td>
+          <td><span class="status {{ r.status }}">{{ r.status }}</span></td>
+          <td>{{ r.charge_mad }}</td>
+          <td>{{ r.paid_mad }}</td>
+          <td>{{ r.balance_due_mad }}</td>
+          <td><a class="btn-host sm" href="/host/reservations/{{ r.res_id }}">Open</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="muted">No bookings yet</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "host/base.html" %}
+{% block title %}New booking · Host desk{% endblock %}
+{% block content %}
+<div class="host-top">
+  <div>
+    <h1>New booking</h1>
+    <p>Pick guest, dates, and rooms. Saves as pending.</p>
+  </div>
+</div>
+
+<div class="host-card">
+  <form class="host-form" method="post" action="/host/new" style="max-width:640px">
+    <label class="field">
+      <span>Guest</span>
+      <select name="guest_id" required>
+        {% for g in guests %}
+        <option value="{{ g.guest_id }}">{{ g.first_name }} {{ g.last_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="form-row">
+      <label class="field">
+        <span>Check in</span>
+        <input type="date" name="check_in_date" value="{{ check_in }}" required>
+      </label>
+      <label class="field">
+        <span>Check out</span>
+        <input type="date" name="check_out_date" value="{{ check_out }}" required>
+      </label>
+    </div>
+    <label class="field">
+      <span>Channel</span>
+      <input name="channel" value="Direct" required>
+    </label>
+
+    <div>
+      <h2 style="margin:0.5rem 0">Rooms</h2>
+      <p class="muted" style="margin:0 0 0.5rem">Fill one or more rows. Leave extras as none.</p>
+      {% for i in range(room_slots) %}
+      {% set preselect = selected_room_ids[i] if selected_room_ids and i < selected_room_ids|length else none %}
+      <div class="room-pick">
+        <label class="field">
+          <span>Room {{ i + 1 }}</span>
+          <select name="room_ids">
+            <option value="">none</option>
+            {% for r in rooms %}
+            <option value="{{ r.room_id }}" {% if preselect == r.room_id %}selected{% endif %}>
+              {{ r.room_no }} · {{ r.type_name }} · max {{ r.max_occupancy }}
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>People</span>
+          <input type="number" min="1" name="guest_counts" value="1">
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+
+    <button class="btn-host" type="submit">Save as pending</button>
+  </form>
+</div>
+
+<details class="host-card">
+  <summary style="cursor:pointer; font-weight:600">Need a new guest first</summary>
+  <form class="host-form" method="post" action="/host/guests" style="margin-top:1rem">
+    <div class="form-row">
+      <label class="field">
+        <span>First name</span>
+        <input name="first_name" required>
+      </label>
+      <label class="field">
+        <span>Last name</span>
+        <input name="last_name" required>
+      </label>
+    </div>
+    <label class="field">
+      <span>Email</span>
+      <input type="email" name="email">
+    </label>
+    <label class="field">
+      <span>Phone</span>
+      <input name="phone">
+    </label>
+    <label class="field">
+      <span>Nationality</span>
+      <input name="nationality">
+    </label>
+    <label class="field">
+      <span>Id / passport</span>
+      <input name="id_doc_number">
+    </label>
+    <button class="btn-host outline" type="submit">Add guest</button>
+  </form>
+</details>
+{% endblock %}

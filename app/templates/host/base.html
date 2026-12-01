@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Host desk · Riad Safir{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body class="host-body">
+  <div class="host-shell">
+    <aside class="host-side">
+      <a class="brand" href="/host">Riad Safir</a>
+      <div class="sub">Reception desk · {{ today }}</div>
+      <nav class="host-nav">
+        <a href="/host" {% if request.url.path == '/host' %}class="active"{% endif %}>Today</a>
+        <a href="/host/arrivals" {% if request.url.path.startswith('/host/arrivals') %}class="active"{% endif %}>Arrivals</a>
+        <a href="/host/reservations" {% if request.url.path.startswith('/host/reservations') %}class="active"{% endif %}>Bookings</a>
+        <a href="/host/availability" {% if request.url.path.startswith('/host/availability') %}class="active"{% endif %}>Free rooms</a>
+        <a href="/host/new" {% if request.url.path.startswith('/host/new') %}class="active"{% endif %}>New booking</a>
+      </nav>
+      <div class="foot">
+        <a href="/">Guest website</a>
+      </div>
+    </aside>
+
+    <main class="host-main">
+      {% if error %}
+      <div class="bk-alert" role="alert">{{ error }}</div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{% extends "host/base.html" %}
+{% block title %}Arrivals · Host desk{% endblock %}
+{% block content %}
+<div class="host-top">
+  <div>
+    <h1>Arrivals</h1>
+    <p>Guests expected today</p>
+  </div>
+</div>
+
+<div class="host-card">
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="host-table">
+      <thead>
+        <tr>
+          <th>Booking</th>
+          <th>Guest</th>
+          <th>Rooms</th>
+          <th>Balance</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for a in rows %}
+        <tr>
+          <td>#{{ a.res_id }}</td>
+          <td>{{ a.guest_name }}</td>
+          <td>{{ a.room_nos }}</td>
+          <td>{{ a.balance_due_mad }} MAD</td>
+          <td><a class="btn-host sm" href="/host/reservations/{{ a.res_id }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No arrivals today.</p>
+  {% endif %}
+</div>
+{% endblock %}

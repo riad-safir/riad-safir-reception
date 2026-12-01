@@ -1,0 +1,62 @@
+{% extends "host/base.html" %}
+{% block title %}Free rooms · Host desk{% endblock %}
+{% block content %}
+<div class="host-top">
+  <div>
+    <h1>Free rooms</h1>
+    <p>Find rooms open for the whole stay, then book.</p>
+  </div>
+</div>
+
+<div class="host-card">
+  <form class="host-form" method="post" action="/host/availability" style="max-width:100%">
+    <div class="form-row">
+      <label class="field">
+        <span>Check in</span>
+        <input type="date" name="check_in" value="{{ check_in }}" required>
+      </label>
+      <label class="field">
+        <span>Check out</span>
+        <input type="date" name="check_out" value="{{ check_out }}" required>
+      </label>
+    </div>
+    <button class="btn-host" type="submit">Search</button>
+  </form>
+</div>
+
+{% if rooms is not none %}
+<div class="host-card">
+  <h2>Results for {{ check_in }} to {{ check_out }}</h2>
+  {% if rooms %}
+  <div class="table-wrap">
+    <table class="host-table">
+      <thead>
+        <tr>
+          <th>Room</th>
+          <th>Type</th>
+          <th>Max guests</th>
+          <th>Nightly MAD</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in rooms %}
+        <tr>
+          <td>{{ r.room_no }}</td>
+          <td>{{ r.type_name }}</td>
+          <td>{{ r.max_occupancy }}</td>
+          <td>{{ r.nightly_rate_mad }}</td>
+          <td>
+            <a class="btn-host sm" href="/host/new?check_in={{ check_in }}&check_out={{ check_out }}&room_id={{ r.room_id }}">Book</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Nothing free for these dates.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
