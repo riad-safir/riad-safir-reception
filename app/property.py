@@ -1,29 +1,27 @@
-"""Static property copy and photos for the guest portal."""
-
 PROPERTY = {
     "name": "Riad Safir Marrakech",
-    "tagline": "A quiet riad in the Medina",
+    "tagline": "Courtyard calm in the Medina",
     "score": "9.0",
     "score_label": "Wonderful",
     "reviews": 162,
     "stars": 3,
     "address": "141 Derb Aghrab, Bab Aylan, Medina",
     "city": "Marrakech, Morocco",
-    "distance": "About 15 minutes walk to Jemaa el-Fna",
+    "distance": "Fifteen minutes on foot to Jemaa el-Fna",
     "phone": "+212 80 85 23 247",
     "email": "reservation@riad-safir.com",
     "blurb": (
-        "A calm riad in the middle of the Medina. Outdoor pool, spa and hammam, "
-        "Moroccan cooking by our cook Najat, free WiFi, and rooms with air conditioning. "
-        "We help you feel at home and enjoy Marrakech."
+        "A small riad behind Bab Aylan. Cool courtyard, pool, and hammam. "
+        "Najat cooks Moroccan meals at home pace. Rooms stay cool. "
+        "We keep the stay simple so you can walk the Medina."
     ),
     "amenities": [
-        "Outdoor pool",
+        "Courtyard pool",
         "Spa and hammam",
-        "Restaurant",
+        "Home cooking",
         "Free WiFi",
         "Air conditioning",
-        "Terrace",
+        "Roof terrace",
         "24-hour reception",
         "Airport shuttle",
     ],
