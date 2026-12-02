@@ -75,27 +75,26 @@
         <div class="fields">
           <label>
             <span>First name</span>
-            <input name="first_name" required>
+            <input name="first_name" required pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" maxlength="80" title="Letters only">
           </label>
           <label>
             <span>Last name</span>
-            <input name="last_name" required>
+            <input name="last_name" required pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" maxlength="80" title="Letters only">
           </label>
           <label>
             <span>Email</span>
-            <input type="email" name="email">
+            <input type="email" name="email" maxlength="254" pattern="[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}" title="Example: name@email.com">
           </label>
-          <label>
-            <span>Phone</span>
-            <input name="phone">
-          </label>
+          {% with required=false, label_class='' %}
+          {% include "guest/_phone_field.html" %}
+          {% endwith %}
           <label>
             <span>Nationality</span>
-            <input name="nationality">
+            <input name="nationality" maxlength="80" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" title="Letters only">
           </label>
           <label>
             <span>Id / passport</span>
-            <input name="id_doc_number">
+            <input name="id_doc_number" minlength="4" maxlength="40" pattern="[A-Za-z0-9\- ]{4,40}" title="4 to 40 letters or numbers">
           </label>
         </div>
         <div class="actions">
