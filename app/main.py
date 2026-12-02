@@ -13,7 +13,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.status import HTTP_303_SEE_OTHER
 
 from . import db
-from .property import PROPERTY, room_photo
+from .property import PROPERTY, room_photo, room_type_meta
 
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE / "templates"))
@@ -27,6 +27,35 @@ def money(value):
         return ""
     amount = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return f"{amount:.2f}"
+
+
+def _as_date(value):
+    if value is None or value == "":
+        return None
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
+
+
+def pretty_date(value):
+    d = _as_date(value)
+    if not d:
+        return ""
+    return f"{d.day} {d.strftime('%b %Y')}"
+
+
+def stay_span(check_in, check_out=None):
+    a = _as_date(check_in)
+    b = _as_date(check_out) if check_out is not None else None
+    if not a:
+        return ""
+    if not b:
+        return pretty_date(a)
+    if a.year == b.year and a.month == b.month:
+        return f"{a.day} to {b.day} {a.strftime('%b %Y')}"
+    if a.year == b.year:
+        return f"{a.day} {a.strftime('%b')} to {b.day} {b.strftime('%b %Y')}"
+    return f"{pretty_date(a)} to {pretty_date(b)}"
 
 
 def deposit_required_mad(stay_total: float) -> float:
@@ -58,7 +87,7 @@ def public_error(exc) -> str:
     if "need at least" in lower and "paid" in lower:
         return "Deposit is too low. Pay at least the required deposit to confirm."
     if "collect the remaining" in lower:
-        return "Balance is still due. Collect the remaining amount before check-in."
+        return "Balance is still due. Collect the remaining amount first."
     if "allows 1 to" in lower or "occupancy" in lower:
         return "Too many guests for that room type."
     if "pick a card brand" in lower:
@@ -67,16 +96,20 @@ def public_error(exc) -> str:
         return "Card last 4 digits must be exactly 4 numbers."
     if "auth" in lower and "card" in lower:
         return "Enter a valid card auth code."
-    if "cash receipt" in lower or "receipt example" in lower:
-        return "Cash needs a receipt number like R-15."
+    if "cash needs a receipt" in lower or "receipt" in lower and "cash" in lower:
+        return "Cash needs a receipt number."
     if "pick a bank" in lower:
         return "Choose a bank from the list."
-    if "transfer ref" in lower:
+    if "transfer reference" in lower or "transfer ref" in lower:
         return "Enter a valid transfer reference."
     if "mad cash" in lower and "match" in lower:
         return "For MAD cash, the amounts must match."
     if "cash currency" in lower:
         return "Cash currency must be MAD or EUR."
+    if "cash amount in currency" in lower:
+        return "Cash amount in currency must be a valid value."
+    if "euros received" in lower:
+        return "For EUR cash, enter the euros received."
     if "cannot move from" in lower:
         return "That status change is not allowed from the current booking state."
     if "id / passport" in lower:
@@ -93,6 +126,8 @@ def public_error(exc) -> str:
 
 
 templates.env.filters["money"] = money
+templates.env.filters["pretty_date"] = pretty_date
+templates.env.filters["stay_span"] = stay_span
 
 app = FastAPI(title="MyRiad")
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
@@ -134,11 +169,36 @@ def with_room_photos(rooms, nights: int = 1):
     out = []
     for row in rooms:
         item = dict(row)
-        item["photo"] = room_photo(item.get("type_name") or "")
+        type_name = item.get("type_name") or ""
+        meta = room_type_meta(type_name)
+        item["photo"] = room_photo(type_name)
+        item["slug"] = meta.get("slug") or ""
+        item["label"] = meta["label"]
+        item["blurb"] = meta["blurb"]
+        item["detail"] = meta.get("detail") or []
+        item["notes"] = meta.get("notes") or []
+        item["feats"] = meta["feats"]
+        item["photos"] = meta.get("photos") or [{"src": item["photo"], "label": item["label"]}]
         rate = float(item.get("nightly_rate_mad") or 0)
         item["stay_total_mad"] = round(rate * max(nights, 1), 2)
         out.append(item)
     return out
+
+
+def load_room_types():
+    rows = db.fetch_all(
+        """
+        SELECT t.type_name,
+               t.bed_config,
+               t.max_occupancy,
+               t.has_balcony,
+               t.description,
+               rate_for_date(t.room_type_id, business_today()) AS nightly_rate_mad
+        FROM room_type t
+        ORDER BY rate_for_date(t.room_type_id, business_today()), t.type_name
+        """
+    )
+    return with_room_photos(rows)
 
 
 def booking_form_lists():
@@ -167,6 +227,55 @@ def nights_between(check_in: str, check_out: str) -> int:
     return (end - start).days
 
 
+def load_guest_rooms(room_ids: list[int], nights: int, guest_counts: list[int] | None = None):
+    rooms = []
+    for i, room_id in enumerate(room_ids):
+        row = db.fetch_one(
+            """
+            SELECT r.room_id, r.room_no, t.type_name, t.max_occupancy,
+                   rate_for_date(t.room_type_id, business_today()) AS nightly_rate_mad
+            FROM room r
+            JOIN room_type t ON t.room_type_id = r.room_type_id
+            WHERE r.room_id = %s
+            """,
+            (room_id,),
+        )
+        if not row:
+            continue
+        item = dict(row)
+        item["photo"] = room_photo(item.get("type_name") or "")
+        max_occ = int(item.get("max_occupancy") or 1)
+        if guest_counts and i < len(guest_counts):
+            people = max(1, min(int(guest_counts[i]), max_occ))
+        else:
+            people = min(2, max_occ)
+        item["people"] = people
+        item["stay_total_mad"] = round(float(item["nightly_rate_mad"] or 0) * nights, 2)
+        rooms.append(item)
+    return rooms
+
+
+def checkout_page(request: Request, check_in, check_out, rooms, nights, form=None, error=None):
+    total = round(sum(float(r["stay_total_mad"]) for r in rooms), 2)
+    deposit = deposit_required_mad(total)
+    return render(
+        request,
+        "guest/checkout.html",
+        today=today(),
+        check_in=check_in,
+        check_out=check_out,
+        rooms=rooms,
+        nights=nights,
+        total_mad=total,
+        deposit_mad=deposit,
+        card_brands=db.fetch_all(
+            "SELECT brand_name FROM card_brand ORDER BY brand_name"
+        ),
+        form=form or {},
+        error=error,
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 def guest_home(request: Request):
     t = today()
@@ -176,6 +285,7 @@ def guest_home(request: Request):
         today=t,
         check_in=str(t),
         check_out=str(t + timedelta(days=1)),
+        room_types=load_room_types(),
     )
 
 
@@ -196,7 +306,6 @@ def guest_rooms(
             ),
             nights,
         )
-        rooms = [r for r in rooms if int(r.get("max_occupancy") or 0) >= guests]
         error = None
     except Exception as exc:
         nights = 1
@@ -216,135 +325,71 @@ def guest_rooms(
 
 
 @app.get("/checkout", response_class=HTMLResponse)
-def guest_checkout_get(
-    request: Request,
-    check_in: str,
-    check_out: str,
-    room_id: int,
-    guests: int = 1,
-):
-    room = db.fetch_one(
-        """
-        SELECT r.room_id, r.room_no, t.type_name, t.max_occupancy,
-               rate_for_date(t.room_type_id, business_today()) AS nightly_rate_mad
-        FROM room r
-        JOIN room_type t ON t.room_type_id = r.room_type_id
-        WHERE r.room_id = %s
-        """,
-        (room_id,),
-    )
-    if not room:
+def guest_checkout_get(request: Request):
+    check_in = request.query_params.get("check_in")
+    check_out = request.query_params.get("check_out")
+    if not check_in or not check_out:
         return go("/")
-
-    guests = max(1, min(int(guests or 1), int(room["max_occupancy"] or 1)))
+    room_ids = []
+    for value in request.query_params.getlist("room_id"):
+        try:
+            room_ids.append(int(value))
+        except ValueError:
+            continue
+    room_ids = list(dict.fromkeys(room_ids))
+    if not room_ids:
+        return go(f"/rooms?check_in={check_in}&check_out={check_out}")
     nights = max(nights_between(check_in, check_out), 1)
-    total = round(float(room["nightly_rate_mad"] or 0) * nights, 2)
-    deposit = deposit_required_mad(total)
-    room = dict(room)
-    room["photo"] = room_photo(room.get("type_name") or "")
-
-    return render(
-        request,
-        "guest/checkout.html",
-        today=today(),
-        check_in=check_in,
-        check_out=check_out,
-        room=room,
-        guests=guests,
-        nights=nights,
-        total_mad=total,
-        deposit_mad=deposit,
-        card_brands=db.fetch_all(
-            "SELECT brand_name FROM card_brand ORDER BY brand_name"
-        ),
-    )
-
-
-def checkout_error_page(
-    request: Request,
-    check_in: str,
-    check_out: str,
-    room_id: int,
-    num_guests: int,
-    error: str,
-    form=None,
-):
-    room = db.fetch_one(
-        """
-        SELECT r.room_id, r.room_no, t.type_name, t.max_occupancy,
-               rate_for_date(t.room_type_id, business_today()) AS nightly_rate_mad
-        FROM room r
-        JOIN room_type t ON t.room_type_id = r.room_type_id
-        WHERE r.room_id = %s
-        """,
-        (room_id,),
-    )
-    nights = max(nights_between(check_in, check_out), 1)
-    total = round(float((room or {}).get("nightly_rate_mad") or 0) * nights, 2)
-    deposit = deposit_required_mad(total)
-    if room:
-        room = dict(room)
-        room["photo"] = room_photo(room.get("type_name") or "")
-        guests_fallback = min(num_guests, int(room.get("max_occupancy") or 1))
-    else:
-        guests_fallback = num_guests
-    return render(
-        request,
-        "guest/checkout.html",
-        today=today(),
-        check_in=check_in,
-        check_out=check_out,
-        room=room,
-        guests=guests_fallback,
-        nights=nights,
-        total_mad=total,
-        deposit_mad=deposit,
-        card_brands=db.fetch_all(
-            "SELECT brand_name FROM card_brand ORDER BY brand_name"
-        ),
-        form=form or {},
-        error=error,
-    )
+    rooms = load_guest_rooms(room_ids, nights)
+    if not rooms:
+        return go(f"/rooms?check_in={check_in}&check_out={check_out}")
+    return checkout_page(request, check_in, check_out, rooms, nights)
 
 
 @app.post("/checkout")
-def guest_checkout_post(
-    request: Request,
-    check_in: str = Form(...),
-    check_out: str = Form(...),
-    room_id: int = Form(...),
-    first_name: str = Form(...),
-    last_name: str = Form(...),
-    email: str = Form(...),
-    phone: str = Form(...),
-    num_guests: int = Form(...),
-    id_doc_number: str = Form(""),
-    amount_mad: float = Form(...),
-    card_brand: str = Form(...),
-    card_last4: str = Form(...),
-    auth_code: str = Form(...),
-):
+async def guest_checkout_post(request: Request):
+    form = await request.form()
+    check_in = str(form["check_in"])
+    check_out = str(form["check_out"])
+    first_name = str(form["first_name"])
+    last_name = str(form["last_name"])
+    email = str(form["email"])
+    phone = str(form["phone"])
+    id_doc_number = str(form.get("id_doc_number") or "")
+    amount_mad = float(form["amount_mad"])
+    card_brand = str(form["card_brand"])
+    card_last4 = str(form["card_last4"])
+    auth_code = str(form["auth_code"])
+    room_ids_raw = [str(v) for v in form.getlist("room_ids")]
+    guest_counts_raw = [str(v) for v in form.getlist("guest_counts")]
+    keep = {
+        "first_name": first_name,
+        "last_name": last_name,
+        "email": email,
+        "phone": phone,
+        "id_doc_number": id_doc_number,
+        "amount_mad": amount_mad,
+        "card_brand": card_brand,
+        "card_last4": card_last4,
+        "auth_code": auth_code,
+    }
     try:
-        room = db.fetch_one(
-            """
-            SELECT r.room_id, r.room_no, t.type_name, t.max_occupancy,
-                   rate_for_date(t.room_type_id, business_today()) AS nightly_rate_mad
-            FROM room r
-            JOIN room_type t ON t.room_type_id = r.room_type_id
-            WHERE r.room_id = %s
-            """,
-            (room_id,),
-        )
-        if not room:
-            raise ValueError("Room not found")
+        room_ids, guest_counts = picked_rooms(room_ids_raw, guest_counts_raw)
+        if not room_ids:
+            raise ValueError("Pick at least one room")
         nights = max(nights_between(check_in, check_out), 1)
-        total = round(float(room["nightly_rate_mad"] or 0) * nights, 2)
+        rooms = load_guest_rooms(room_ids, nights, guest_counts)
+        if len(rooms) != len(room_ids):
+            raise ValueError("Room not found")
+        total = round(sum(float(r["stay_total_mad"]) for r in rooms), 2)
         deposit = deposit_required_mad(total)
         if float(amount_mad) + 1e-9 < deposit:
             raise ValueError(
                 f"Deposit must be at least {money(deposit)} MAD (30% of the stay)."
             )
         doc = clean_id_doc(id_doc_number)
+        counts = [int(r["people"]) for r in rooms]
+        ids = [int(r["room_id"]) for r in rooms]
 
         with db.get_conn() as conn:
             guest_id = db.add_guest(
@@ -361,8 +406,8 @@ def guest_checkout_post(
                 check_in,
                 check_out,
                 "Website",
-                [room_id],
-                [num_guests],
+                ids,
+                counts,
                 conn=conn,
             )
             db.add_payment(
@@ -381,24 +426,22 @@ def guest_checkout_post(
             )
         return go(f"/booking/{res_id}")
     except Exception as exc:
-        return checkout_error_page(
+        nights = max(nights_between(check_in, check_out), 1)
+        try:
+            room_ids, guest_counts = picked_rooms(room_ids_raw, guest_counts_raw)
+        except Exception:
+            room_ids, guest_counts = [], []
+        rooms = load_guest_rooms(room_ids, nights, guest_counts) if room_ids else []
+        if not rooms:
+            return go(f"/rooms?check_in={check_in}&check_out={check_out}")
+        return checkout_page(
             request,
             check_in,
             check_out,
-            room_id,
-            num_guests,
-            public_error(exc),
-            form={
-                "first_name": first_name,
-                "last_name": last_name,
-                "email": email,
-                "phone": phone,
-                "id_doc_number": id_doc_number,
-                "amount_mad": amount_mad,
-                "card_brand": card_brand,
-                "card_last4": card_last4,
-                "auth_code": auth_code,
-            },
+            rooms,
+            nights,
+            form=keep,
+            error=public_error(exc),
         )
 
 
@@ -417,8 +460,11 @@ def guest_find_post(
     request: Request,
     res_id: str = Form(...),
     email: str = Form(...),
+    last_name: str = Form(...),
 ):
     email_clean = (email or "").strip()
+    last_clean = (last_name or "").strip()
+    form = {"res_id": res_id, "email": email_clean, "last_name": last_clean}
     try:
         booking_id = int((res_id or "").strip())
     except ValueError:
@@ -426,9 +472,8 @@ def guest_find_post(
             request,
             "guest/find.html",
             today=today(),
-            res_id=res_id,
-            email=email_clean,
             error="Enter a valid reservation number.",
+            **form,
         )
 
     row = db.fetch_one(
@@ -438,17 +483,19 @@ def guest_find_post(
         JOIN guest g ON g.guest_id = r.guest_id
         WHERE r.res_id = %s
           AND lower(btrim(coalesce(g.email, ''))) = lower(btrim(%s))
+          AND lower(btrim(g.last_name)) = lower(btrim(%s))
         """,
-        (booking_id, email_clean),
+        (booking_id, email_clean, last_clean),
     )
     if not row:
         return render(
             request,
             "guest/find.html",
             today=today(),
+            error="No booking matches that number email and last name.",
             res_id=str(booking_id),
             email=email_clean,
-            error="No booking matches that number and email.",
+            last_name=last_clean,
         )
     return go(f"/booking/{row['res_id']}")
 
@@ -602,20 +649,24 @@ def host_add_payment(
     amount_in_currency: str = Form(""),
 ):
     try:
+        method = (payment_method or "").strip().upper()
+        currency = (currency_code or "MAD").strip().upper() or "MAD"
         cash_amount = None
         if amount_in_currency.strip():
             cash_amount = float(amount_in_currency)
+        if method == "CASH" and currency == "EUR" and cash_amount is None:
+            raise ValueError("For EUR cash, enter the euros received.")
         db.add_payment(
             res_id,
             amount_mad,
-            payment_method,
+            method,
             card_brand=card_brand,
             card_last4=card_last4,
             auth_code=auth_code,
             receipt_no=receipt_no,
             bank_name=bank_name,
             transfer_ref=transfer_ref,
-            currency_code=currency_code or "MAD",
+            currency_code=currency,
             amount_in_currency=cash_amount,
         )
         return go(f"/host/reservations/{res_id}")
@@ -694,6 +745,7 @@ async def host_new_post(request: Request):
             today=today(),
             check_in=check_in_date,
             check_out=check_out_date,
+            selected_room_ids=rooms if "rooms" in locals() else [],
             error=public_error(exc),
             **booking_form_lists(),
         )
@@ -701,6 +753,7 @@ async def host_new_post(request: Request):
 
 @app.post("/host/guests")
 def host_create_guest(
+    request: Request,
     first_name: str = Form(...),
     last_name: str = Form(...),
     email: str = Form(""),
@@ -708,12 +761,25 @@ def host_create_guest(
     nationality: str = Form(""),
     id_doc_number: str = Form(""),
 ):
-    db.add_guest(
-        first_name,
-        last_name,
-        email or None,
-        phone or None,
-        nationality or None,
-        id_doc_number or None,
-    )
-    return go("/host/new")
+    try:
+        doc = clean_id_doc(id_doc_number) if id_doc_number.strip() else None
+        db.add_guest(
+            first_name.strip(),
+            last_name.strip(),
+            email.strip() or None,
+            phone.strip() or None,
+            nationality.strip() or None,
+            doc,
+        )
+        return go("/host/new")
+    except Exception as exc:
+        t = today()
+        return render(
+            request,
+            "host/new_booking.html",
+            today=t,
+            check_in=str(t),
+            check_out=str(t + timedelta(days=1)),
+            error=public_error(exc),
+            **booking_form_lists(),
+        )
