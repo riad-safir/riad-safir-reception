@@ -11,6 +11,60 @@ ALTER TABLE cash_payment
   ADD CONSTRAINT cash_payment_currency_mad_or_eur
   CHECK (currency_code IN ('MAD', 'EUR'));
 
+ALTER TABLE room_rate DROP CONSTRAINT IF EXISTS room_rate_finite_price;
+ALTER TABLE room_rate ADD CONSTRAINT room_rate_finite_price
+  CHECK (nightly_rate_mad <> 'NaN'::numeric);
+ALTER TABLE room_reservation DROP CONSTRAINT IF EXISTS allocation_finite_price;
+ALTER TABLE room_reservation ADD CONSTRAINT allocation_finite_price
+  CHECK (agreed_rate_mad <> 'NaN'::numeric);
+
+-- Serialize writes that affect the same cross-table rules in this single riad.
+-- Updating the lock row also makes stale REPEATABLE READ writers retry.
+CREATE SCHEMA IF NOT EXISTS myriad_internal;
+CREATE TABLE IF NOT EXISTS myriad_internal.write_gate (
+  singleton boolean PRIMARY KEY CHECK (singleton)
+);
+INSERT INTO myriad_internal.write_gate VALUES (true) ON CONFLICT DO NOTHING;
+
+CREATE OR REPLACE FUNCTION lock_booking_writes()
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO pg_catalog
+AS $$
+  UPDATE myriad_internal.write_gate SET singleton = true WHERE singleton;
+$$;
+
+CREATE OR REPLACE FUNCTION trg_lock_booking_writes()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO myriad, pg_catalog AS $$
+BEGIN
+  IF TG_OP = 'TRUNCATE' THEN
+    RAISE EXCEPTION 'Use DELETE so PostgreSQL can check related records.'
+      USING ERRCODE = '23514';
+  END IF;
+  PERFORM lock_booking_writes();
+  RETURN NULL;
+END;
+$$;
+
+DO $$
+DECLARE
+  v_table text;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY[
+    'reservation', 'room_reservation', 'payment', 'card_payment', 'cash_payment',
+    'transfer_payment', 'room_type', 'room', 'room_rate'
+  ] LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS lock_writes ON myriad.%I', v_table);
+    EXECUTE format('DROP TRIGGER IF EXISTS protect_checked_tables ON myriad.%I', v_table);
+    EXECUTE format(
+      'CREATE TRIGGER lock_writes BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON myriad.%I
+       FOR EACH STATEMENT EXECUTE FUNCTION myriad.trg_lock_booking_writes()', v_table
+    );
+  END LOOP;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION assert_occupancy(p_room_id integer, p_num_guests integer)
 RETURNS void
 LANGUAGE plpgsql
@@ -94,12 +148,13 @@ SET search_path TO myriad, pg_catalog
 AS $$
 DECLARE
   v_method varchar;
+  v_amount_mad numeric;
   v_card boolean;
   v_cash boolean;
   v_xfer boolean;
   v_n integer;
 BEGIN
-  SELECT payment_method INTO v_method
+  SELECT payment_method, amount_mad INTO v_method, v_amount_mad
   FROM payment
   WHERE payment_id = p_payment_id;
 
@@ -127,8 +182,88 @@ BEGIN
     RAISE EXCEPTION 'Payment % is TRANSFER but has no transfer_payment row.', p_payment_id
       USING ERRCODE = '23514';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM cash_payment
+    WHERE payment_id = p_payment_id AND currency_code = 'MAD'
+      AND amount_in_currency <> v_amount_mad
+  ) THEN
+    RAISE EXCEPTION 'For MAD cash, the original amount must match the amount in MAD.'
+      USING ERRCODE = '23514';
+  END IF;
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION assert_reservation_ready(p_res_id integer)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path TO myriad, pg_catalog
+AS $$
+DECLARE
+  v_booking reservation%ROWTYPE;
+  v_fin reservation_financials%ROWTYPE;
+BEGIN
+  SELECT * INTO v_booking FROM reservation WHERE res_id = p_res_id;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  PERFORM assert_reservation_has_room(p_res_id);
+  IF reservation_holds_room(v_booking.status, v_booking.hold_until) THEN
+    PERFORM assert_no_overlap(p_res_id);
+  END IF;
+
+  IF v_booking.status IN ('pending', 'cancelled') THEN
+    RETURN;
+  END IF;
+  SELECT * INTO v_fin FROM reservation_financials WHERE res_id = p_res_id;
+
+  IF v_booking.status IN ('confirmed', 'checked-in')
+     AND v_fin.paid_mad < v_fin.deposit_required_mad THEN
+    RAISE EXCEPTION 'Need at least % MAD paid. Received % MAD.',
+      round(v_fin.deposit_required_mad, 2), round(v_fin.paid_mad, 2)
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF v_booking.status IN ('checked-in', 'checked-out') AND v_fin.balance_due_mad > 0 THEN
+    RAISE EXCEPTION 'Collect the remaining % MAD first.',
+      round(v_fin.balance_due_mad, 2)
+      USING ERRCODE = '23514';
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION trg_reservation_status()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO myriad, pg_catalog AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status <> 'pending' THEN
+      RAISE EXCEPTION 'A reservation starts as pending.' USING ERRCODE = '23514';
+    END IF;
+  ELSE
+    IF OLD.booking_date IS DISTINCT FROM NEW.booking_date THEN
+      RAISE EXCEPTION 'The booking date sets the agreed price and cannot be changed.'
+        USING ERRCODE = '23514';
+    END IF;
+    IF OLD.status IS DISTINCT FROM NEW.status AND NOT (
+         (OLD.status = 'pending'    AND NEW.status IN ('confirmed', 'cancelled'))
+      OR (OLD.status = 'confirmed'  AND NEW.status IN ('checked-in', 'cancelled'))
+      OR (OLD.status = 'checked-in' AND NEW.status = 'checked-out')
+    ) THEN
+      RAISE EXCEPTION 'Cannot move from % to %.', OLD.status, NEW.status
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  IF NEW.status <> 'pending' THEN
+    NEW.hold_until := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS reservation_status_checks ON reservation;
+CREATE TRIGGER reservation_status_checks
+  BEFORE INSERT OR UPDATE ON reservation
+  FOR EACH ROW EXECUTE FUNCTION trg_reservation_status();
 
 CREATE OR REPLACE FUNCTION set_reservation_status(p_res_id integer, p_new_status varchar)
 RETURNS reservation
@@ -136,59 +271,15 @@ LANGUAGE plpgsql
 SET search_path TO myriad, pg_catalog
 AS $$
 DECLARE
-  v_old reservation%ROWTYPE;
-  v_fin reservation_financials%ROWTYPE;
+  v_booking reservation%ROWTYPE;
 BEGIN
-  SELECT * INTO v_old FROM reservation WHERE res_id = p_res_id FOR UPDATE;
+  UPDATE reservation SET status = p_new_status WHERE res_id = p_res_id
+  RETURNING * INTO v_booking;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Reservation % not found.', p_res_id USING ERRCODE = 'P0002';
   END IF;
-
-  IF v_old.status = p_new_status THEN
-    RETURN v_old;
-  END IF;
-
-  IF NOT (
-       (v_old.status = 'pending'    AND p_new_status IN ('confirmed', 'cancelled'))
-    OR (v_old.status = 'confirmed'  AND p_new_status IN ('checked-in', 'cancelled'))
-    OR (v_old.status = 'checked-in' AND p_new_status = 'checked-out')
-  ) THEN
-    RAISE EXCEPTION 'Cannot move from % to %.', v_old.status, p_new_status
-      USING ERRCODE = '23514';
-  END IF;
-
-  SELECT * INTO v_fin FROM reservation_financials WHERE res_id = p_res_id;
-
-  IF v_fin.room_count < 1 THEN
-    RAISE EXCEPTION 'Reservation % needs at least one room.', p_res_id
-      USING ERRCODE = '23514';
-  END IF;
-
-  IF p_new_status IN ('confirmed', 'checked-in') THEN
-    PERFORM assert_no_overlap(p_res_id);
-    IF v_fin.paid_mad < v_fin.deposit_required_mad THEN
-      RAISE EXCEPTION 'Need at least % MAD paid. Received % MAD.',
-        round(v_fin.deposit_required_mad, 2), round(v_fin.paid_mad, 2)
-        USING ERRCODE = '23514';
-    END IF;
-  END IF;
-
-  IF p_new_status IN ('checked-in', 'checked-out') AND v_fin.balance_due_mad > 0 THEN
-    RAISE EXCEPTION 'Collect the remaining % MAD first.',
-      round(v_fin.balance_due_mad, 2)
-      USING ERRCODE = '23514';
-  END IF;
-
-  UPDATE reservation
-     SET status = p_new_status,
-         hold_until = CASE
-           WHEN p_new_status = 'pending' THEN hold_until
-           ELSE NULL
-         END
-   WHERE res_id = p_res_id
-   RETURNING * INTO v_old;
-
-  RETURN v_old;
+  PERFORM assert_reservation_ready(p_res_id);
+  RETURN v_booking;
 END;
 $$;
 
@@ -197,13 +288,29 @@ RETURNS trigger
 LANGUAGE plpgsql
 SET search_path TO myriad, pg_catalog
 AS $$
+DECLARE
+  v_rate numeric;
 BEGIN
   PERFORM assert_occupancy(NEW.room_id, NEW.num_guests);
+  IF TG_OP = 'UPDATE' AND (NEW.res_id, NEW.room_id) = (OLD.res_id, OLD.room_id) THEN
+    IF NEW.agreed_rate_mad IS DISTINCT FROM OLD.agreed_rate_mad THEN
+      RAISE EXCEPTION 'An agreed nightly rate cannot be changed.' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  SELECT rate_for_date(r.room_type_id, b.booking_date) INTO v_rate
+  FROM reservation b CROSS JOIN room r
+  WHERE b.res_id = NEW.res_id AND r.room_id = NEW.room_id;
+  IF FOUND AND (v_rate IS NULL OR NEW.agreed_rate_mad IS DISTINCT FROM v_rate) THEN
+    RAISE EXCEPTION 'An allocation must use the room rate in force on the booking date.'
+      USING ERRCODE = '23514';
+  END IF;
   RETURN NEW;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION trg_reservation_has_room()
+CREATE OR REPLACE FUNCTION trg_reservation_integrity()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path TO myriad, pg_catalog
@@ -213,18 +320,18 @@ BEGIN
     IF TG_OP = 'DELETE' THEN
       RETURN OLD;
     END IF;
-    PERFORM assert_reservation_has_room(NEW.res_id);
+    PERFORM assert_reservation_ready(NEW.res_id);
     RETURN NEW;
   END IF;
 
   IF TG_OP = 'DELETE' THEN
-    PERFORM assert_reservation_has_room(OLD.res_id);
+    PERFORM assert_reservation_ready(OLD.res_id);
     RETURN OLD;
   END IF;
 
-  PERFORM assert_reservation_has_room(NEW.res_id);
+  PERFORM assert_reservation_ready(NEW.res_id);
   IF TG_OP = 'UPDATE' AND OLD.res_id <> NEW.res_id THEN
-    PERFORM assert_reservation_has_room(OLD.res_id);
+    PERFORM assert_reservation_ready(OLD.res_id);
   END IF;
   RETURN NEW;
 END;
@@ -237,11 +344,14 @@ SET search_path TO myriad, pg_catalog
 AS $$
 BEGIN
   IF TG_TABLE_NAME = 'payment' THEN
-    IF TG_OP = 'DELETE' THEN
-      RETURN OLD;
+    IF TG_OP <> 'DELETE' THEN
+      PERFORM assert_payment_hierarchy(NEW.payment_id);
+      PERFORM assert_reservation_ready(NEW.res_id);
     END IF;
-    PERFORM assert_payment_hierarchy(NEW.payment_id);
-    RETURN NEW;
+    IF TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND OLD.res_id <> NEW.res_id) THEN
+      PERFORM assert_reservation_ready(OLD.res_id);
+    END IF;
+    RETURN NULL;
   END IF;
 
   IF TG_OP = 'DELETE' THEN
@@ -250,30 +360,35 @@ BEGIN
   END IF;
 
   PERFORM assert_payment_hierarchy(NEW.payment_id);
+  IF TG_OP = 'UPDATE' AND OLD.payment_id <> NEW.payment_id THEN
+    PERFORM assert_payment_hierarchy(OLD.payment_id);
+  END IF;
   RETURN NEW;
 END;
 $$;
 
 DROP TRIGGER IF EXISTS room_occupancy ON room_reservation;
 CREATE TRIGGER room_occupancy
-  BEFORE INSERT OR UPDATE OF room_id, num_guests ON room_reservation
+  BEFORE INSERT OR UPDATE ON room_reservation
   FOR EACH ROW EXECUTE FUNCTION trg_room_occupancy();
 
 DROP TRIGGER IF EXISTS reservation_needs_room ON reservation;
 CREATE CONSTRAINT TRIGGER reservation_needs_room
   AFTER INSERT OR UPDATE ON reservation
   DEFERRABLE INITIALLY DEFERRED
-  FOR EACH ROW EXECUTE FUNCTION trg_reservation_has_room();
+  FOR EACH ROW EXECUTE FUNCTION trg_reservation_integrity();
 
 DROP TRIGGER IF EXISTS allocation_keeps_room ON room_reservation;
 CREATE CONSTRAINT TRIGGER allocation_keeps_room
   AFTER INSERT OR UPDATE OR DELETE ON room_reservation
   DEFERRABLE INITIALLY DEFERRED
-  FOR EACH ROW EXECUTE FUNCTION trg_reservation_has_room();
+  FOR EACH ROW EXECUTE FUNCTION trg_reservation_integrity();
+
+DROP FUNCTION IF EXISTS trg_reservation_has_room();
 
 DROP TRIGGER IF EXISTS payment_needs_subtype ON payment;
 CREATE CONSTRAINT TRIGGER payment_needs_subtype
-  AFTER INSERT OR UPDATE ON payment
+  AFTER INSERT OR UPDATE OR DELETE ON payment
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION trg_payment_hierarchy();
 
@@ -358,6 +473,10 @@ BEGIN
       RAISE EXCEPTION 'Cash currency must be MAD or EUR'
         USING ERRCODE = '23514';
     END IF;
+    IF v_currency = 'EUR' AND p_amount_in_currency IS NULL THEN
+      RAISE EXCEPTION 'For EUR cash, enter the euros received.'
+        USING ERRCODE = '23514';
+    END IF;
     v_cash_amount := COALESCE(p_amount_in_currency, p_amount_mad);
     IF v_cash_amount IS NULL OR v_cash_amount <= 0 OR v_cash_amount > 1000000 THEN
       RAISE EXCEPTION 'Cash amount in currency must be between 0.01 and 1000000'
@@ -440,11 +559,7 @@ BEGIN
     RAISE EXCEPTION 'Do not pick the same room twice' USING ERRCODE = '23514';
   END IF;
 
-  PERFORM 1
-  FROM room
-  WHERE room_id = ANY (p_room_ids)
-  ORDER BY room_id
-  FOR UPDATE;
+  PERFORM lock_booking_writes();
 
   FOR i IN 1 .. cardinality(p_room_ids) LOOP
     v_room_id := p_room_ids[i];
@@ -542,14 +657,42 @@ RETURNS void
 LANGUAGE plpgsql
 SET search_path TO myriad, pg_catalog
 AS $$
+DECLARE
+  v_capacity smallint;
+  v_first_booking_date date;
+  v_over_capacity_room varchar;
 BEGIN
-  IF EXISTS (SELECT 1 FROM room_type WHERE room_type_id = p_room_type_id)
-     AND (
-          NOT EXISTS (SELECT 1 FROM room WHERE room_type_id = p_room_type_id)
-       OR NOT EXISTS (SELECT 1 FROM room_rate WHERE room_type_id = p_room_type_id)
-     ) THEN
-    RAISE EXCEPTION 'Room type % needs at least one physical room and one rate.',
-      p_room_type_id
+  SELECT max_occupancy INTO v_capacity FROM room_type WHERE room_type_id = p_room_type_id;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM room WHERE room_type_id = p_room_type_id) THEN
+    RAISE EXCEPTION 'Room type % needs at least one physical room.', p_room_type_id
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT LEAST(business_today(), min(b.booking_date)) INTO v_first_booking_date
+  FROM room r
+  JOIN room_reservation rr ON rr.room_id = r.room_id
+  JOIN reservation b ON b.res_id = rr.res_id
+  WHERE r.room_type_id = p_room_type_id;
+
+  IF rate_for_date(p_room_type_id, v_first_booking_date) IS NULL THEN
+    RAISE EXCEPTION 'Room type % needs a rate effective on or before %.',
+      p_room_type_id, v_first_booking_date
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT r.room_no INTO v_over_capacity_room
+  FROM room r
+  JOIN room_reservation rr ON rr.room_id = r.room_id
+  WHERE r.room_type_id = p_room_type_id AND rr.num_guests > v_capacity
+  ORDER BY r.room_no
+  LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'Room % has an allocation above the room type capacity of %.',
+      v_over_capacity_room, v_capacity
       USING ERRCODE = '23514';
   END IF;
 END;
@@ -565,6 +708,9 @@ BEGIN
     PERFORM assert_room_type_inventory(NEW.room_type_id);
   ELSE
     PERFORM assert_room_type_inventory(OLD.room_type_id);
+    IF TG_OP = 'UPDATE' AND OLD.room_type_id <> NEW.room_type_id THEN
+      PERFORM assert_room_type_inventory(NEW.room_type_id);
+    END IF;
   END IF;
   RETURN NULL;
 END;
@@ -572,7 +718,7 @@ $$;
 
 DROP TRIGGER IF EXISTS room_type_needs_inventory ON room_type;
 CREATE CONSTRAINT TRIGGER room_type_needs_inventory
-  AFTER INSERT OR UPDATE OF room_type_id ON room_type
+  AFTER INSERT OR UPDATE OF room_type_id, max_occupancy ON room_type
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION trg_room_type_inventory();
 
@@ -584,11 +730,17 @@ CREATE CONSTRAINT TRIGGER room_keeps_inventory
 
 DROP TRIGGER IF EXISTS rate_keeps_inventory ON room_rate;
 CREATE CONSTRAINT TRIGGER rate_keeps_inventory
-  AFTER DELETE OR UPDATE OF room_type_id ON room_rate
+  AFTER DELETE OR UPDATE OF room_type_id, rate_start_date ON room_rate
   DEFERRABLE INITIALLY DEFERRED
   FOR EACH ROW EXECUTE FUNCTION trg_room_type_inventory();
 
-SELECT assert_room_type_inventory(room_type_id) FROM room_type;
-
+-- Validate existing records when these rules are applied to an installed database.
+DO $$
+BEGIN
+  PERFORM assert_room_type_inventory(room_type_id) FROM room_type;
+  PERFORM assert_reservation_ready(res_id) FROM reservation;
+  PERFORM assert_payment_hierarchy(payment_id) FROM payment;
+END;
+$$;
 
 COMMIT;

@@ -74,13 +74,19 @@ Team members should be able to explain the tables and those functions.
 
 Confirmed and checked-in stays block rooms. When reception saves a pending
 reservation, its rooms are held for 15 minutes (`hold_until`). Online checkout
-checks room availability when the guest submits their booking. PostgreSQL
-requires a 30% deposit to confirm, the full balance before check-in, and
-at least one physical room and one rate for each room type.
+checks room availability when the guest submits their booking. This records
+the current choice for the pending-hold question in Part 5, Section F.
+
+PostgreSQL checks availability, the 30% deposit, and the balance before check-in
+for app and direct SQL writes. Rule-sensitive writes use one transaction lock
+for the riad, so two staff sessions cannot confirm overlapping stays for the
+same room. A room type needs a physical room and a rate that covers today and
+its earlier booking dates. An agreed nightly rate stays fixed on its allocation.
 
 For EUR cash, enter the MAD equivalent toward the stay and the euros received.
 No live FX. Staff type both numbers.
 
 To refresh rules on an existing team database, apply `sql/02_views.sql` then
-`sql/04_rules.sql` with `psql -X -v ON_ERROR_STOP=1`. Use `make db` for a fresh
-local sample database.
+`sql/04_rules.sql` with `psql -X -v ON_ERROR_STOP=1`. The rules script validates
+existing records. If it reports an invalid record, reconcile that record before
+retrying. Use `make db` for a fresh local sample database.
