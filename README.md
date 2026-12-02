@@ -1,21 +1,26 @@
 # MyRiad
 
-Reception desk for Riad Safir Marrakech
-CSC 3326 team project under org `riad-safir`
+Reception desk for Riad Safir Marrakech.
+CSC 3326 team project under org `riad-safir`.
 
 Repo: https://github.com/riad-safir/riad-safir-reception
 
 Stack:
-- PostgreSQL for schema views rules and sample data
+- PostgreSQL for schema, views, rules, and sample data
 - FastAPI + Jinja pages
-- Tailwind CDN + DaisyUI
-- Balances are in MAD. Cash can be recorded in MAD or EUR.
+- Guest and host UI follow DESIGN.md
+- Logo: app/static/img/logo.svg
+- Stay totals stay in MAD. Cash can be MAD or EUR (Part 5 R8).
 
 Two faces on one database:
-- Guest site `/` book a stay like a small booking portal
-- Host desk `/host` manage stays payments check in
+- Guest site `/` to book a stay
+- Host desk `/host` to manage stays, payments, and check in
 
-No Node.js app in this repo
+Auth:
+- Guests do not log in. The `guest` table is contact details on a booking.
+- Host uses `/host` with a desk PIN.
+
+No Node.js app in this repo.
 
 ## Layout
 
@@ -42,8 +47,8 @@ make stop           # free port 8000
 make restart        # stop then run
 ```
 
-`make db` wipes local `myriad` data then reloads the SQL files
-Run it after you change anything under `sql/`
+`make db` wipes local `myriad` data then reloads the SQL files.
+Run it after you change anything under `sql/`.
 
 ## Useful SQL
 
@@ -54,8 +59,8 @@ SELECT * FROM reservation_financials;
 SELECT * FROM expected_arrivals();
 ```
 
-Booking rules live in SQL not in the python layer
-Team members should be able to explain the tables and those functions
+Booking rules live in SQL, not in the Python layer.
+Team members should be able to explain the tables and those functions.
 
 Confirmed and checked-in stays block rooms. Pending stays also hold a room for
 15 minutes (`hold_until`) so the guest site can finish payment. PostgreSQL
