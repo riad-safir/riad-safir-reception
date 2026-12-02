@@ -70,10 +70,11 @@ SELECT * FROM expected_arrivals();
 Booking rules live in SQL, not in the Python layer.
 Team members should be able to explain the tables and those functions.
 
-Confirmed and checked-in stays block rooms. Pending stays also hold a room for
-15 minutes (`hold_until`) so the guest site can finish payment. PostgreSQL
-enforces the 30% deposit on confirm, full balance before check-in, and that each
-room type has a room and a rate.
+Confirmed and checked-in stays block rooms. When reception saves a pending
+reservation, its rooms are held for 15 minutes (`hold_until`). Online checkout
+checks room availability when the guest submits their booking. PostgreSQL
+requires a 30% deposit to confirm, the full balance before check-in, and
+at least one physical room and one rate for each room type.
 
 For EUR cash, enter the MAD equivalent toward the stay and the euros received.
 No live FX. Staff type both numbers.
