@@ -1,22 +1,27 @@
 {% extends "guest/base.html" %}
-{% block title %}Find booking · {{ property.name }}{% endblock %}
+{% block title %}Find booking / {{ property.name }}{% endblock %}
 {% block content %}
-<div class="bk-wrap" style="max-width:520px">
-  <h1 class="section-title">Find booking</h1>
-  <p class="section-sub">
-    No account needed. Use your reservation number and the email from checkout.
-  </p>
+<main class="flow">
+  <p class="kicker">Look up</p>
+  <h1 class="serif-title mt-2">Find booking</h1>
+  <p class="muted mt-3">Reservation number, email, and last name from checkout.</p>
 
-  <form class="panel form-grid" method="post" action="/find">
-    <label class="field">
-      <span>Reservation number</span>
-      <input name="res_id" inputmode="numeric" pattern="[0-9]+" required placeholder="19" value="{{ res_id or '' }}">
-    </label>
-    <label class="field">
-      <span>Email</span>
-      <input type="email" name="email" required autocomplete="email" value="{{ email or '' }}">
-    </label>
-    <button class="btn-reserve" type="submit">Open booking</button>
+  <form class="checkout-block mt-8" method="post" action="/find" style="max-width:28rem">
+    <div class="stack-fields">
+      <label>
+        <span>Reservation number</span>
+        <input class="field" name="res_id" inputmode="numeric" pattern="[0-9]+" required placeholder="19" value="{{ res_id or '' }}">
+      </label>
+      <label>
+        <span>Email</span>
+        <input class="field" type="email" name="email" required autocomplete="email" value="{{ email or '' }}">
+      </label>
+      <label>
+        <span>Last name</span>
+        <input class="field" name="last_name" required autocomplete="family-name" value="{{ last_name or '' }}">
+      </label>
+    </div>
+    <button class="btn btn-brand w-full mt-7" type="submit">Open booking</button>
   </form>
-</div>
+</main>
 {% endblock %}

@@ -1,64 +1,117 @@
 {% extends "guest/base.html" %}
-{% block title %}Available rooms · {{ property.name }}{% endblock %}
+{% from "guest/_feats.html" import feat %}
+{% block title %}Available rooms / {{ property.name }}{% endblock %}
 {% block content %}
-<div class="bk-wrap">
-  <ul class="flow-steps">
-    <li class="done-step"><span class="num">1</span> Dates</li>
-    <li class="on"><span class="num">2</span> Room</li>
-    <li><span class="num">3</span> Pay</li>
-    <li><span class="num">4</span> Booking</li>
-  </ul>
+<main class="flow">
+  <nav class="steps" aria-label="Booking steps">
+    <span><strong>1</strong> Dates</span>
+    <span><strong>2</strong> Select rooms</span>
+    <span>3 Your details</span>
+  </nav>
 
-  <div class="sticky-bar">
-    <form class="bk-search" method="get" action="/rooms">
-      <label>
-        <span>Check in</span>
-        <input type="date" name="check_in" value="{{ check_in }}" required>
-      </label>
-      <label>
-        <span>Check out</span>
-        <input type="date" name="check_out" value="{{ check_out }}" required>
-      </label>
-      <label>
-        <span>Guests</span>
-        <input type="number" name="guests" min="1" max="8" value="{{ guests }}" required>
-      </label>
-      <button type="submit">Update search</button>
-    </form>
+  <form class="search-bar" method="get" action="/rooms" aria-label="Update search">
+    <label>
+      <span>Check-in</span>
+      <input class="field" type="date" name="check_in" value="{{ check_in }}" min="{{ today }}" required>
+    </label>
+    <label>
+      <span>Check-out</span>
+      <input class="field" type="date" name="check_out" value="{{ check_out }}" min="{{ today }}" required>
+    </label>
+    <label>
+      <span>Guests</span>
+      <input class="field" type="number" name="guests" min="1" max="8" value="{{ guests }}" required>
+    </label>
+    <button class="btn" type="submit">Search</button>
+  </form>
+
+  <div>
+    <h1 class="serif-title">{{ rooms|length }} room{{ 's' if rooms|length != 1 else '' }} available</h1>
+    <p class="muted mt-2">
+      {{ check_in|stay_span(check_out) }}, {{ nights }} night{{ 's' if nights != 1 else '' }}, {{ guests }} guest{{ 's' if guests != 1 else '' }}
+    </p>
   </div>
-
-  <h1 class="section-title">Choose your room</h1>
-  <p class="section-sub">
-    {{ check_in }} to {{ check_out }} · {{ nights }} night{{ 's' if nights != 1 else '' }}
-    · {{ guests }} guest{{ 's' if guests != 1 else '' }}
-    · <a href="/">Back to the riad</a>
-  </p>
 
   {% if rooms %}
+  <form method="get" action="/checkout" id="room-pick-form" class="mt-8">
+    <input type="hidden" name="check_in" value="{{ check_in }}">
+    <input type="hidden" name="check_out" value="{{ check_out }}">
+    <div class="room-list">
+      {% for r in rooms %}
+      <article class="room-row">
+        <button type="button" class="room-row__photo" data-gallery-open data-gallery-src="{{ r.photo }}" aria-label="{{ r.type_name }}">
+          <img src="{{ r.photo }}" alt="{{ r.type_name }}" width="800" height="600" loading="lazy">
+        </button>
+        <div class="room-row__body">
+          <h2>{{ r.label }}, room {{ r.room_no }}</h2>
+          {% if r.blurb %}
+          <p>{{ r.blurb }}</p>
+          {% endif %}
+          <ul class="feats" aria-label="{{ r.label }} features">
+            {% for icon, label in r.feats %}
+            {{ feat(icon, label) }}
+            {% endfor %}
+          </ul>
+          <p class="muted text-sm">Sleeps {{ r.max_occupancy }}. Breakfast included.</p>
+          {% if r.slug %}
+          <button type="button" class="room__more" onclick="document.getElementById('room-{{ r.slug }}').showModal()">See room</button>
+          {% endif %}
+          <p class="room-row__deal">30% deposit now. Rest at the riad.</p>
+          <label class="room-row__pick mt-4">
+            <input type="checkbox" name="room_id" value="{{ r.room_id }}" data-room-pick>
+            Select this room
+          </label>
+        </div>
+        <div class="room-row__price">
+          <div class="amt">{{ r.nightly_rate_mad|money }} MAD</div>
+          <div class="per">per night</div>
+          <div class="per">{{ r.stay_total_mad|money }} MAD for {{ nights }} night{{ 's' if nights != 1 else '' }}</div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="flow-bar">
+      <p id="pick-status">Select one or more rooms to continue</p>
+      <button class="btn" type="submit" id="pick-continue" disabled>Continue</button>
+    </div>
+  </form>
+
+  {% set ns = namespace(seen="") %}
   {% for r in rooms %}
-  <article class="room-card">
-    <img src="{{ r.photo }}" alt="{{ r.type_name }}">
-    <div class="room-body">
-      <h2>{{ r.type_name }} · Room {{ r.room_no }}</h2>
-      <p>Sleeps {{ r.max_occupancy }} · WiFi · Air conditioning · Private bathroom</p>
-      <p class="ok-text">30% deposit now. Rest at the riad.</p>
-    </div>
-    <div class="room-price">
-      <div class="night">{{ r.nightly_rate_mad|money }} MAD / night</div>
-      <div class="total">{{ r.stay_total_mad|money }} MAD</div>
-      <div class="night">Total for {{ nights }} night{{ 's' if nights != 1 else '' }}</div>
-      <a
-        class="btn-reserve"
-        href="/checkout?check_in={{ check_in }}&check_out={{ check_out }}&room_id={{ r.room_id }}&guests={{ guests }}"
-      >I'll reserve</a>
-    </div>
-  </article>
+    {% if r.slug and r.slug not in ns.seen %}
+      {% set ns.seen = ns.seen ~ "," ~ r.slug %}
+      {% with room=r %}{% include "guest/_room_sheet.html" %}{% endwith %}
+    {% endif %}
   {% endfor %}
+
+  <script>
+    (function () {
+      var form = document.getElementById("room-pick-form");
+      var status = document.getElementById("pick-status");
+      var btn = document.getElementById("pick-continue");
+
+      function sync() {
+        var n = form.querySelectorAll('input[name="room_id"]:checked').length;
+        btn.disabled = n === 0;
+        status.textContent = n === 0
+          ? "Select one or more rooms to continue"
+          : (n + " room" + (n === 1 ? "" : "s") + " selected");
+      }
+
+      form.addEventListener("change", sync);
+      form.addEventListener("submit", function (e) {
+        if (!form.querySelector('input[name="room_id"]:checked')) e.preventDefault();
+      });
+      sync();
+    })();
+  </script>
   {% else %}
-  <div class="panel">
-    <p style="margin:0 0 0.75rem">No rooms free for these dates and guest count.</p>
-    <a class="btn-ghost" href="/">Pick other dates</a>
+  <div class="mt-8">
+    <h2 class="serif-title">No rooms free for these dates</h2>
+    <p class="muted mt-2">Try different dates or fewer guests.</p>
+    <a class="btn mt-7" href="/">Back home</a>
   </div>
   {% endif %}
-</div>
+</main>
 {% endblock %}

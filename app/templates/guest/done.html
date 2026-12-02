@@ -1,61 +1,98 @@
 {% extends "guest/base.html" %}
-{% block title %}Your booking #{{ booking.res_id }} · {{ property.name }}{% endblock %}
+{% block title %}Booking #{{ booking.res_id }} / {{ property.name }}{% endblock %}
 {% block content %}
-<div class="bk-wrap">
-  <ul class="flow-steps">
-    <li class="done-step"><span class="num">1</span> Dates</li>
-    <li class="done-step"><span class="num">2</span> Room</li>
-    <li class="done-step"><span class="num">3</span> Pay</li>
-    <li class="on"><span class="num">4</span> Booking</li>
-  </ul>
+{% set st = booking.status %}
+{% if st == 'confirmed' %}
+  {% set pill = 'ok' %}
+  {% set label = 'Confirmed' %}
+  {% set title = 'Your booking is set' %}
+  {% set lead = 'Your stay is confirmed. Keep your reservation number handy and pay the remaining balance at the riad.' %}
+{% elif st == 'pending' %}
+  {% set pill = 'warn' %}
+  {% set label = 'Pending' %}
+  {% set title = 'Your booking request' %}
+  {% set lead = 'This stay is still pending. Finish payment or wait for the host to confirm before the hold expires.' %}
+{% elif st == 'cancelled' %}
+  {% set pill = 'bad' %}
+  {% set label = 'Cancelled' %}
+  {% set title = 'This booking was cancelled' %}
+  {% set lead = 'This reservation is no longer active. You can start a new stay anytime.' %}
+{% elif st == 'checked-in' %}
+  {% set pill = 'ok' %}
+  {% set label = 'Checked in' %}
+  {% set title = 'You are checked in' %}
+  {% set lead = 'Welcome. Your room is ready for this stay.' %}
+{% elif st == 'checked-out' %}
+  {% set pill = 'info' %}
+  {% set label = 'Checked out' %}
+  {% set title = 'Stay completed' %}
+  {% set lead = 'Thanks for staying at Riad Safir. You can book again whenever you like.' %}
+{% else %}
+  {% set pill = 'info' %}
+  {% set label = st|capitalize %}
+  {% set title = 'Your booking' %}
+  {% set lead = 'Here are the details for reservation #' ~ booking.res_id ~ '.' %}
+{% endif %}
 
-  <div class="done-card panel">
-    {% if booking.status == 'confirmed' %}
-    <p class="ok-text" style="margin:0 0 0.5rem">Booking confirmed</p>
-    <h1>Your booking</h1>
-    {% elif booking.status == 'pending' %}
-    <p class="muted" style="margin:0 0 0.5rem">Pending</p>
-    <h1>Your booking request</h1>
-    {% else %}
-    <p class="muted" style="margin:0 0 0.5rem">{{ booking.status }}</p>
-    <h1>Your booking</h1>
+<main class="flow receipt">
+  <header class="receipt-head">
+    <p class="status-pill status-pill--{{ pill }}">{{ label }}</p>
+    <h1 class="serif-title">{{ title }}</h1>
+    <p class="receipt__sub">Reservation #{{ booking.res_id }} / {{ booking.guest_name }}</p>
+    <p class="receipt-lead">{{ lead }}</p>
+  </header>
+
+  <section class="receipt-card" aria-label="Stay details">
+    <dl class="receipt-rows">
+      <div>
+        <dt>Dates</dt>
+        <dd>{{ booking.check_in_date|stay_span(booking.check_out_date) }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd><span class="status-pill status-pill--{{ pill }} status-pill--sm">{{ label }}</span></dd>
+      </div>
+      <div>
+        <dt>Stay total</dt>
+        <dd>{{ booking.charge_mad|money }} MAD</dd>
+      </div>
+      <div>
+        <dt>Paid</dt>
+        <dd>{{ booking.paid_mad|money }} MAD</dd>
+      </div>
+      <div>
+        <dt>Balance at riad</dt>
+        <dd>{{ booking.balance_due_mad|money }} MAD</dd>
+      </div>
+    </dl>
+
+    <h2 class="receipt-card__h">Rooms</h2>
+    <ul class="receipt-list">
+      {% for r in rooms %}
+      <li>{{ r.room_no }}, {{ r.num_guests }} guest{{ 's' if r.num_guests != 1 else '' }}, {{ r.agreed_rate_mad|money }} MAD / night</li>
+      {% endfor %}
+    </ul>
+
+    {% if payments %}
+    <h2 class="receipt-card__h">Payments</h2>
+    <ul class="receipt-list">
+      {% for p in payments %}
+      <li>{{ p.payment_date|pretty_date }}, {{ p.payment_method }}, {{ p.amount_mad|money }} MAD</li>
+      {% endfor %}
+    </ul>
     {% endif %}
-    <p class="muted" style="margin:0">
-      Reservation #{{ booking.res_id }} · {{ booking.guest_name }}
+  </section>
+
+  <section class="receipt-note">
+    <h2>Keep this</h2>
+    <p>
+      Save reservation #{{ booking.res_id }}, the email you used, and your last name.
+      You will need them on Find booking. Pay any remaining balance at the riad on arrival.
     </p>
-
-    <div style="text-align:left; margin-top:1.25rem">
-      <div class="summary-line"><span class="muted">Dates</span><span>{{ booking.check_in_date }} to {{ booking.check_out_date }}</span></div>
-      <div class="summary-line"><span class="muted">Status</span><span>{{ booking.status }}</span></div>
-      <div class="summary-line"><span class="muted">Stay total</span><span>{{ booking.charge_mad|money }} MAD</span></div>
-      <div class="summary-line"><span class="muted">Paid</span><span>{{ booking.paid_mad|money }} MAD</span></div>
-      <div class="summary-line total"><span>Balance at riad</span><span>{{ booking.balance_due_mad|money }} MAD</span></div>
-      <p class="muted" style="margin:1rem 0 0.35rem">Rooms</p>
-      <ul style="margin:0; padding-left:1.1rem; text-align:left">
-        {% for r in rooms %}
-        <li>{{ r.room_no }} · {{ r.num_guests }} guests · {{ r.agreed_rate_mad|money }} MAD / night</li>
-        {% endfor %}
-      </ul>
-      {% if payments %}
-      <p class="muted" style="margin:1rem 0 0.35rem">Payments</p>
-      <ul style="margin:0; padding-left:1.1rem; text-align:left">
-        {% for p in payments %}
-        <li>{{ p.payment_date }} · {{ p.payment_method }} · {{ p.amount_mad|money }} MAD</li>
-        {% endfor %}
-      </ul>
-      {% endif %}
+    <div class="receipt-actions">
+      <a class="btn" href="/find">Find booking later</a>
+      <a class="link" href="/">Book another stay</a>
     </div>
-
-    <p class="muted" style="margin:1.25rem 0 0; font-size:0.9rem; text-align:left">
-      Keep reservation #{{ booking.res_id }} and your email.
-      Later open Find booking in the top bar.
-      Pay the remaining balance at the riad. Reception will check you in.
-    </p>
-
-    <div class="done-actions">
-      <a class="btn-reserve" href="/find">Find booking later</a>
-      <a href="/">Book another stay</a>
-    </div>
-  </div>
-</div>
+  </section>
+</main>
 {% endblock %}

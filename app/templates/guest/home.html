@@ -1,64 +1,128 @@
 {% extends "guest/base.html" %}
-{% block title %}{{ property.name }} · Book your stay{% endblock %}
+{% from "guest/_feats.html" import feat %}
+{% block title %}{{ property.name }}{% endblock %}
 {% block content %}
-<section class="bk-wrap">
-  <ul class="flow-steps">
-    <li class="on"><span class="num">1</span> Dates</li>
-    <li><span class="num">2</span> Room</li>
-    <li><span class="num">3</span> Pay</li>
-    <li><span class="num">4</span> Booking</li>
+<main>
+  <div id="stay" class="stay-anchor">
+    <section class="hero">
+      <p class="eyebrow">{{ property.city }}, Medina</p>
+      <h1>Family riad in the <em>Medina</em></h1>
+      <p class="lede">{{ property.blurb }}</p>
+    </section>
+
+    <section class="stay">
+      <div class="mosaic" aria-label="Photos">
+        <button type="button" class="mosaic__main" data-gallery-open data-gallery-src="/static/img/riad-gallery.jpg" data-gallery-label="Courtyard" aria-label="Courtyard">
+          <img src="/static/img/riad-gallery.jpg" alt="" width="1400" height="1000" fetchpriority="high">
+          <span class="mosaic__tag">Courtyard</span>
+        </button>
+        <button type="button" data-gallery-open data-gallery-src="/static/img/riad-room.jpg" data-gallery-label="Double" aria-label="Double">
+          <img src="/static/img/riad-room.jpg" alt="" width="800" height="600">
+          <span class="mosaic__tag">Double</span>
+        </button>
+        <button type="button" data-gallery-open data-gallery-src="/static/img/riad-suite.jpg" data-gallery-label="Suite" aria-label="Suite">
+          <img src="/static/img/riad-suite.jpg" alt="" width="800" height="600" loading="lazy">
+          <span class="mosaic__tag">Suite</span>
+        </button>
+        <button type="button" data-gallery-open data-gallery-src="/static/img/riad-hammam.jpg" data-gallery-label="Hammam" aria-label="Hammam">
+          <img src="/static/img/riad-hammam.jpg" alt="" width="800" height="600" loading="lazy">
+          <span class="mosaic__tag">Hammam</span>
+        </button>
+        <button type="button" class="mosaic__more" data-gallery-open data-gallery-src="/static/img/riad-terrace.jpg" data-gallery-label="Bath" aria-label="All photos">
+          <img src="/static/img/riad-terrace.jpg" alt="" width="800" height="600" loading="lazy">
+          <span>All photos</span>
+        </button>
+      </div>
+
+      <form class="book" id="book-form" action="/rooms" method="get" aria-label="Check availability">
+        <div class="book__head">
+          <p class="book__price"><strong>720</strong> MAD <span>/ night</span></p>
+          <p class="book__note">Breakfast included. 30% deposit.</p>
+        </div>
+        <label>
+          <span>Check-in</span>
+          <input class="field" type="date" name="check_in" value="{{ check_in }}" min="{{ today }}" required>
+        </label>
+        <label>
+          <span>Check-out</span>
+          <input class="field" type="date" name="check_out" value="{{ check_out }}" min="{{ today }}" required>
+        </label>
+        <label>
+          <span>Guests</span>
+          <select class="field" name="guests">
+            {% for n in range(1, 9) %}
+            <option value="{{ n }}" {% if n == 2 %}selected{% endif %}>{{ n }} guest{% if n != 1 %}s{% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <p class="book__nights" id="book-nights" aria-live="polite">1 night</p>
+        <button class="btn" type="submit">Check availability</button>
+        <p class="book__fine">No charge until you confirm</p>
+      </form>
+    </section>
+  </div>
+
+  <ul class="facts feats" aria-label="Property highlights">
+    {{ feat("pin", property.distance) }}
+    {{ feat("price", "from 720 MAD") }}
+    {{ feat("pool", "Pool") }}
+    {{ feat("hammam", "Hammam") }}
+    {{ feat("wifi", "WiFi") }}
+    {{ feat("terrace", "Roof terrace") }}
   </ul>
 
-  <div class="photo-grid">
-    <img class="main" src="{{ property.gallery[0].src }}" alt="{{ property.gallery[0].alt }}">
-    <img src="{{ property.gallery[1].src }}" alt="{{ property.gallery[1].alt }}">
-    <img src="{{ property.gallery[2].src }}" alt="{{ property.gallery[2].alt }}">
-    <img src="{{ property.gallery[3].src }}" alt="{{ property.gallery[3].alt }}">
-    <img src="{{ property.gallery[4].src }}" alt="{{ property.gallery[4].alt }}">
-  </div>
-
-  <div class="prop-head">
-    <div>
-      <h1>{{ property.name }}</h1>
-      <p class="prop-meta">
-        {{ property.tagline }}<br>
-        {{ property.address }} · {{ property.city }}<br>
-        {{ property.distance }}
-      </p>
+  <section class="rooms" id="rooms">
+    <div class="section-head">
+      <h2>Rooms</h2>
+      <a class="link" href="#stay">Check dates</a>
     </div>
-    <div class="score-inline">
-      <span class="score-num">{{ property.score }}</span>
-      <span><strong>{{ property.score_label }}</strong> · {{ property.reviews }} reviews</span>
-    </div>
-  </div>
-
-  <div class="bk-hero-search" id="rooms-search">
-    <form class="bk-search" method="get" action="/rooms">
-      <label>
-        <span>Check in</span>
-        <input type="date" name="check_in" value="{{ check_in }}" min="{{ today }}" required>
-      </label>
-      <label>
-        <span>Check out</span>
-        <input type="date" name="check_out" value="{{ check_out }}" min="{{ today }}" required>
-      </label>
-      <label>
-        <span>Guests</span>
-        <input type="number" name="guests" min="1" max="8" value="2" required>
-      </label>
-      <button type="submit">Check availability</button>
-    </form>
-  </div>
-
-  <div class="prop-copy" style="margin-top:2rem; max-width:42rem">
-    <h2 class="section-title">About this riad</h2>
-    <p>{{ property.blurb }}</p>
-    <h3 style="margin:1.25rem 0 0.6rem; font-size:1rem">Most popular facilities</h3>
-    <ul class="amenity-list">
-      {% for a in property.amenities %}
-      <li>{{ a }}</li>
+    <div class="room-list">
+      {% for t in room_types %}
+      <article class="room">
+        <button type="button" data-gallery-open data-gallery-src="{{ t.photo }}" data-gallery-label="{{ t.label }}" aria-label="{{ t.label }}">
+          <img src="{{ t.photo }}" alt="" width="800" height="600" loading="lazy">
+        </button>
+        <div class="room__copy">
+          <h3>{{ t.label }}</h3>
+          {% if t.blurb %}
+          <p class="room__blurb">{{ t.blurb }}</p>
+          {% endif %}
+          <ul class="feats" aria-label="{{ t.label }} features">
+            {% for icon, label in t.feats %}
+            {{ feat(icon, label) }}
+            {% endfor %}
+          </ul>
+          <p class="room__price">{{ t.nightly_rate_mad|money }} MAD</p>
+          {% if t.slug %}
+          <button type="button" class="room__more" onclick="document.getElementById('room-{{ t.slug }}').showModal()">See room</button>
+          {% endif %}
+        </div>
+      </article>
       {% endfor %}
-    </ul>
-  </div>
-</section>
+    </div>
+    {% for t in room_types %}
+      {% if t.slug %}{% with room=t %}{% include "guest/_room_sheet.html" %}{% endwith %}{% endif %}
+    {% endfor %}
+  </section>
+
+  <section class="where" id="map">
+    <div>
+      <h2>{{ property.address }}</h2>
+      <p class="lede">{{ property.city }}. {{ property.distance }}.</p>
+      <div class="actions">
+        <a class="link" href="{{ property.maps_url }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+        <a class="link" href="/find">Find booking</a>
+      </div>
+    </div>
+    <div class="where__map">
+      <iframe
+        title="Google Map of Riad Safir"
+        src="{{ property.maps_embed }}"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </section>
+</main>
 {% endblock %}
