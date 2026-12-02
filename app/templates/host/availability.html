@@ -1,41 +1,48 @@
 {% extends "host/base.html" %}
-{% block title %}Free rooms · Host desk{% endblock %}
+{% block title %}Free rooms / Riad Safir{% endblock %}
+{% block page_label %}Free rooms{% endblock %}
 {% block content %}
-<div class="host-top">
+<div class="desk-head">
   <div>
     <h1>Free rooms</h1>
     <p>Find rooms open for the whole stay, then book.</p>
   </div>
 </div>
 
-<div class="host-card">
-  <form class="host-form" method="post" action="/host/availability" style="max-width:100%">
-    <div class="form-row">
-      <label class="field">
-        <span>Check in</span>
-        <input type="date" name="check_in" value="{{ check_in }}" required>
-      </label>
-      <label class="field">
-        <span>Check out</span>
-        <input type="date" name="check_out" value="{{ check_out }}" required>
-      </label>
+<div class="stack">
+  <section class="card">
+    <div class="card-body">
+      <form method="post" action="/host/availability">
+        <div class="fields">
+          <label>
+            <span>Check in</span>
+            <input type="date" name="check_in" value="{{ check_in }}" required>
+          </label>
+          <label>
+            <span>Check out</span>
+            <input type="date" name="check_out" value="{{ check_out }}" required>
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Search</button>
+        </div>
+      </form>
     </div>
-    <button class="btn-host" type="submit">Search</button>
-  </form>
-</div>
+  </section>
 
-{% if rooms is not none %}
-<div class="host-card">
-  <h2>Results for {{ check_in }} to {{ check_out }}</h2>
-  {% if rooms %}
-  <div class="table-wrap">
-    <table class="host-table">
+  {% if rooms is not none %}
+  <section class="card">
+    <div class="card-head">
+      <h2>Results for {{ check_in|stay_span(check_out) }}</h2>
+    </div>
+    {% if rooms %}
+    <table>
       <thead>
         <tr>
           <th>Room</th>
           <th>Type</th>
           <th>Max guests</th>
-          <th>Nightly MAD</th>
+          <th class="num">Nightly MAD</th>
           <th></th>
         </tr>
       </thead>
@@ -45,18 +52,16 @@
           <td>{{ r.room_no }}</td>
           <td>{{ r.type_name }}</td>
           <td>{{ r.max_occupancy }}</td>
-          <td>{{ r.nightly_rate_mad|money }}</td>
-          <td>
-            <a class="row-link" href="/host/new?check_in={{ check_in }}&check_out={{ check_out }}&room_id={{ r.room_id }}">Book</a>
-          </td>
+          <td class="num">{{ r.nightly_rate_mad|money }}</td>
+          <td><a class="link" href="/host/new?check_in={{ check_in }}&check_out={{ check_out }}&room_id={{ r.room_id }}">Book</a></td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
-  </div>
-  {% else %}
-  <p class="muted">Nothing free for these dates.</p>
+    {% else %}
+    <p class="empty">Nothing free for these dates.</p>
+    {% endif %}
+  </section>
   {% endif %}
 </div>
-{% endif %}
 {% endblock %}

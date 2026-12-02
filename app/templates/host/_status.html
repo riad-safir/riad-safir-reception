@@ -1,0 +1,27 @@
+{% macro status_label(status) -%}
+{%- set s = (status or '')|lower -%}
+{%- if s == 'checked-in' -%}Checked in
+{%- elif s == 'checked-out' -%}Checked out
+{%- elif s == 'confirmed' -%}Confirmed
+{%- elif s == 'pending' -%}Pending
+{%- elif s == 'cancelled' -%}Cancelled
+{%- else -%}{{ status }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro status_pill(status) -%}
+{%- set s = (status or '')|lower -%}
+{%- if s == 'confirmed' -%}
+<span class="badge badge-confirmed">{{ status_label(status) }}</span>
+{%- elif s == 'checked-in' -%}
+<span class="badge badge-checked-in">{{ status_label(status) }}</span>
+{%- elif s == 'checked-out' -%}
+<span class="badge badge-checked-out">{{ status_label(status) }}</span>
+{%- elif s == 'pending' -%}
+<span class="badge badge-pending">{{ status_label(status) }}</span>
+{%- elif s == 'cancelled' -%}
+<span class="badge badge-cancelled">{{ status_label(status) }}</span>
+{%- else -%}
+<span class="badge">{{ status_label(status) }}</span>
+{%- endif -%}
+{%- endmacro %}

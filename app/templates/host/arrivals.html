@@ -1,41 +1,47 @@
 {% extends "host/base.html" %}
-{% block title %}Arrivals · Host desk{% endblock %}
+{% block title %}Arrivals / Riad Safir{% endblock %}
+{% block page_label %}Arrivals{% endblock %}
 {% block content %}
-<div class="host-top">
+<div class="desk-head">
   <div>
     <h1>Arrivals</h1>
-    <p>Guests expected today</p>
+    <p>Confirmed guests expected to check in today.</p>
   </div>
 </div>
 
-<div class="host-card">
+<section class="card">
   {% if rows %}
-  <div class="table-wrap">
-    <table class="host-table">
-      <thead>
-        <tr>
-          <th>Booking</th>
-          <th>Guest</th>
-          <th>Rooms</th>
-          <th>Balance</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for a in rows %}
-        <tr>
-          <td>#{{ a.res_id }}</td>
-          <td>{{ a.guest_name }}</td>
-          <td>{{ a.room_nos }}</td>
-          <td>{{ a.balance_due_mad|money }} MAD</td>
-          <td><a class="row-link" href="/host/reservations/{{ a.res_id }}">Open</a></td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Guest</th>
+        <th>Rooms</th>
+        <th class="num">Still due</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for a in rows %}
+      <tr>
+        <td>
+          <span class="who">{{ a.guest_name }}</span>
+          <span class="muted small">#{{ a.res_id }}</span>
+        </td>
+        <td>{{ a.room_nos }}</td>
+        <td class="num">
+          {% if a.balance_due_mad and a.balance_due_mad > 0 %}
+          {{ a.balance_due_mad|money }} MAD
+          {% else %}
+          <span class="muted">Settled</span>
+          {% endif %}
+        </td>
+        <td><a class="link" href="/host/reservations/{{ a.res_id }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
   {% else %}
-  <p class="muted">No arrivals today.</p>
+  <p class="empty">No arrivals today.</p>
   {% endif %}
-</div>
+</section>
 {% endblock %}

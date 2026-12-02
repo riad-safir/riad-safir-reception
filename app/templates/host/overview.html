@@ -1,77 +1,89 @@
 {% extends "host/base.html" %}
-{% block title %}Today · Riad Safir{% endblock %}
+{% from "host/_status.html" import status_pill %}
+{% block title %}Today / Riad Safir{% endblock %}
+{% block page_label %}Today{% endblock %}
 {% block content %}
-<div class="host-top">
+<div class="desk-head">
   <div>
     <h1>Today</h1>
-    <p class="muted">
-      {{ today }} · {{ arrivals|length }} arrivals · {{ free_tonight }} rooms free · {{ bookings|length }} open stays
-    </p>
+    <p>Arrivals, free rooms, and open stays.</p>
   </div>
-  <div class="action-row">
-    <a class="btn-host" href="/host/new">New booking</a>
-  </div>
+  <a class="btn" href="/host/new">New booking</a>
 </div>
 
-<section class="host-section">
-  <h2>Arrivals</h2>
-  {% if arrivals %}
-  <div class="table-wrap">
-    <table class="host-table">
-      <thead>
-        <tr>
-          <th>Booking</th>
-          <th>Guest</th>
-          <th>Rooms</th>
-          <th>Balance</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for a in arrivals %}
-        <tr>
-          <td>#{{ a.res_id }}</td>
-          <td>{{ a.guest_name }}</td>
-          <td>{{ a.room_nos }}</td>
-          <td>{{ a.balance_due_mad|money }} MAD</td>
-          <td><a class="row-link" href="/host/reservations/{{ a.res_id }}">Open</a></td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <p class="muted">No arrivals today.</p>
-  {% endif %}
-</section>
+<div class="stats">
+  <a class="stat" href="/host/availability">
+    <span>Rooms free tonight</span>
+    <strong>{{ free_tonight }}</strong>
+  </a>
+  <a class="stat" href="/host/arrivals">
+    <span>Arrivals today</span>
+    <strong>{{ arrivals|length }}</strong>
+  </a>
+  <a class="stat" href="/host/reservations">
+    <span>Open stays</span>
+    <strong>{{ bookings|length }}</strong>
+  </a>
+</div>
 
-<section class="host-section">
-  <h2>Open stays</h2>
-  <div class="table-wrap">
-    <table class="host-table">
+<div class="split">
+  <section class="card">
+    <div class="card-head">
+      <h2>Open stays</h2>
+      <a class="link" href="/host/reservations">All bookings</a>
+    </div>
+    {% if bookings %}
+    <table>
       <thead>
         <tr>
-          <th>Booking</th>
           <th>Guest</th>
           <th>Status</th>
-          <th>Balance</th>
+          <th class="num">Balance</th>
           <th></th>
         </tr>
       </thead>
       <tbody>
       {% for b in bookings %}
         <tr>
-          <td>#{{ b.res_id }}</td>
-          <td>{{ b.guest_name }}</td>
-          <td>{{ b.status }}</td>
-          <td>{{ b.balance_due_mad|money }} MAD</td>
-          <td><a class="row-link" href="/host/reservations/{{ b.res_id }}">Open</a></td>
+          <td>
+            <span class="who">{{ b.guest_name }}</span>
+            <span class="muted small">#{{ b.res_id }}</span>
+          </td>
+          <td>{{ status_pill(b.status) }}</td>
+          <td class="num">
+            {% if b.balance_due_mad and b.balance_due_mad > 0 %}
+            {{ b.balance_due_mad|money }} MAD
+            {% else %}
+            <span class="muted">Settled</span>
+            {% endif %}
+          </td>
+          <td><a class="link" href="/host/reservations/{{ b.res_id }}">Open</a></td>
         </tr>
-      {% else %}
-        <tr><td colspan="5" class="muted">None</td></tr>
       {% endfor %}
       </tbody>
     </table>
-  </div>
-</section>
+    {% else %}
+    <p class="empty">No open stays right now.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Arrivals</h2>
+      <a class="link" href="/host/arrivals">View all</a>
+    </div>
+    {% if arrivals %}
+    <ul class="list">
+      {% for a in arrivals %}
+      <li>
+        <a href="/host/reservations/{{ a.res_id }}">{{ a.guest_name }}</a>
+        <p>Rooms {{ a.room_nos }}{% if a.balance_due_mad and a.balance_due_mad > 0 %}, {{ a.balance_due_mad|money }} MAD due{% else %}, settled{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No arrivals today.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
