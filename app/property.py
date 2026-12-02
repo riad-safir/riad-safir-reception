@@ -29,31 +29,28 @@ PROPERTY = {
     ],
     "gallery": [
         {"src": "/static/img/riad-gallery.jpg", "alt": "Courtyard gallery", "label": "Courtyard"},
-        {"src": "/static/img/riad-hammam.jpg", "alt": "Moroccan hammam", "label": "Hammam"},
+        {"src": "/static/img/riad-spa.jpg", "alt": "Spa towels and candles", "label": "Spa"},
         {"src": "/static/img/riad-room.jpg", "alt": "Double room", "label": "Double"},
         {"src": "/static/img/riad-suite.jpg", "alt": "King suite", "label": "Suite"},
         {"src": "/static/img/riad-suite2.jpg", "alt": "Suite beds", "label": "Suite"},
         {"src": "/static/img/riad-terrace.jpg", "alt": "Ensuite bath", "label": "Bath"},
         {"src": "/static/img/riad-lounge.jpg", "alt": "Room detail", "label": "Room"},
         {"src": "/static/img/riad-courtyard.jpg", "alt": "Lit arch room", "label": "Room"},
-        {"src": "/static/img/morocco/jemaa.jpg", "alt": "Jemaa el-Fna", "label": "Jemaa"},
-        {"src": "/static/img/morocco/souk.jpg", "alt": "Souk", "label": "Souk"},
-        {"src": "/static/img/morocco/alleys.jpg", "alt": "Medina alleys", "label": "Alleys"},
-        {"src": "/static/img/morocco/kasbah.jpg", "alt": "Kasbah", "label": "Kasbah"},
+        {"src": "/static/img/riad-pool.jpg", "alt": "Riad pool", "label": "Pool"},
     ],
     "places": [
         {"src": "/static/img/riad-gallery.jpg", "label": "Courtyard", "note": "Arches & light"},
-        {"src": "/static/img/riad-hammam.jpg", "label": "Hammam", "note": "Tadelakt & steam"},
+        {"src": "/static/img/riad-spa.jpg", "label": "Spa", "note": "Towels & candles"},
         {"src": "/static/img/riad-room.jpg", "label": "Double", "note": "Quiet nights"},
         {"src": "/static/img/riad-suite.jpg", "label": "Suite", "note": "Family space"},
         {"src": "/static/img/riad-terrace.jpg", "label": "Bath", "note": "Zellige walls"},
-        {"src": "/static/img/morocco/jemaa.jpg", "label": "Jemaa", "note": "15 min walk"},
+        {"src": "/static/img/riad-pool.jpg", "label": "Pool", "note": "Courtyard"},
     ],
     "promo": [
         {"src": "/static/img/riad-gallery.jpg", "alt": "Courtyard", "label": "Courtyard", "kind": "riad"},
         {"src": "/static/img/riad-suite.jpg", "alt": "Suite", "label": "Suite", "kind": "riad"},
         {"src": "/static/img/riad-room.jpg", "alt": "Double", "label": "Double", "kind": "riad"},
-        {"src": "/static/img/riad-hammam.jpg", "alt": "Hammam", "label": "Hammam", "kind": "riad"},
+        {"src": "/static/img/riad-spa.jpg", "alt": "Spa towels and candles", "label": "Spa", "kind": "riad"},
         {"src": "/static/img/riad-terrace.jpg", "alt": "Bath", "label": "Bath", "kind": "riad"},
         {"src": "/static/img/riad-lounge.jpg", "alt": "Room", "label": "Room", "kind": "riad"},
     ],
@@ -157,4 +154,3 @@ PROPERTY["osm_embed"] = (
     f"bbox={_lng-0.012}%2C{_lat-0.008}%2C{_lng+0.012}%2C{_lat+0.008}"
     f"&layer=mapnik&marker={_lat}%2C{_lng}"
 )
-PROPERTY["map_static"] = "/static/img/riad-map.jpg"
