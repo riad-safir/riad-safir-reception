@@ -26,8 +26,16 @@ No Node.js app in this repo.
 
 ```
 sql/                  database scripts 01 to 04
-app/templates/guest/  customer booking pages
-app/templates/host/   reception desk pages
+app/main.py           app wiring
+app/web.py            shared page helpers
+app/guest.py          guest booking routes
+app/host.py           host desk routes
+app/db.py             postgres helpers
+app/property.py       riad copy and photos
+app/templates/guest/  guest pages and partials
+app/templates/host/   host pages and partials
+app/static/css/guest/ guest styles by section
+app/static/css/host/  host styles by section
 scripts/install_db.sh rebuild the database
 Makefile              short team commands
 requirements.txt      python packages
