@@ -4,9 +4,6 @@ SET LOCAL search_path TO myriad, pg_catalog;
 ALTER TABLE reservation
   ADD COLUMN IF NOT EXISTS hold_until timestamptz;
 
--- Part 5 R8: cash may be MAD or EUR. PAYMENT.amount_mad is always the booked MAD.
--- For MAD cash, amount_in_currency must equal amount_mad.
--- For EUR cash, staff enter EUR received plus the MAD equivalent (no live FX).
 ALTER TABLE cash_payment DROP CONSTRAINT IF EXISTS cash_payment_currency_code_check;
 ALTER TABLE cash_payment DROP CONSTRAINT IF EXISTS cash_payment_currency_mad;
 ALTER TABLE cash_payment DROP CONSTRAINT IF EXISTS cash_payment_currency_mad_or_eur;
@@ -177,7 +174,7 @@ BEGIN
   END IF;
 
   IF p_new_status IN ('checked-in', 'checked-out') AND v_fin.balance_due_mad > 0 THEN
-    RAISE EXCEPTION 'Collect the remaining % MAD before check in.',
+    RAISE EXCEPTION 'Collect the remaining % MAD first.',
       round(v_fin.balance_due_mad, 2)
       USING ERRCODE = '23514';
   END IF;
@@ -331,10 +328,6 @@ DECLARE
   v_currency varchar;
   v_cash_amount numeric;
 BEGIN
-  INSERT INTO payment (res_id, amount_mad, payment_method)
-  VALUES (p_res_id, p_amount_mad, p_method)
-  RETURNING payment_id INTO v_payment_id;
-
   IF p_amount_mad IS NULL OR p_amount_mad <= 0 OR p_amount_mad > 1000000 THEN
     RAISE EXCEPTION 'Booked amount must be between 0.01 and 1000000 MAD'
       USING ERRCODE = '23514';
@@ -352,14 +345,12 @@ BEGIN
         USING ERRCODE = '23514';
     END IF;
     IF p_auth_code IS NULL OR p_auth_code !~ '^[A-Za-z0-9-]{4,40}$' THEN
-      RAISE EXCEPTION 'CARD auth example: AUTH-7781'
+      RAISE EXCEPTION 'Enter a valid card auth code'
         USING ERRCODE = '23514';
     END IF;
-    INSERT INTO card_payment (payment_id, card_brand, card_last4, auth_code)
-    VALUES (v_payment_id, p_card_brand, p_card_last4, p_auth_code);
   ELSIF p_method = 'CASH' THEN
     IF p_receipt_no IS NULL OR p_receipt_no !~ '^[A-Za-z0-9-]{3,40}$' THEN
-      RAISE EXCEPTION 'CASH receipt example: R-15'
+      RAISE EXCEPTION 'Cash needs a receipt number'
         USING ERRCODE = '23514';
     END IF;
     v_currency := COALESCE(NULLIF(trim(p_currency_code), ''), 'MAD');
@@ -376,10 +367,6 @@ BEGIN
       RAISE EXCEPTION 'For MAD cash, original and booked MAD amounts must match'
         USING ERRCODE = '23514';
     END IF;
-    INSERT INTO cash_payment (
-      payment_id, currency_code, amount_in_currency, receipt_no
-    )
-    VALUES (v_payment_id, v_currency, v_cash_amount, p_receipt_no);
   ELSIF p_method = 'TRANSFER' THEN
     IF p_bank_name IS NULL OR NOT EXISTS (
       SELECT 1 FROM bank WHERE bank_name = p_bank_name
@@ -388,13 +375,28 @@ BEGIN
         USING ERRCODE = '23514';
     END IF;
     IF p_transfer_ref IS NULL OR p_transfer_ref !~ '^[A-Za-z0-9-]{4,80}$' THEN
-      RAISE EXCEPTION 'TRANSFER ref example: TRX-9921'
+      RAISE EXCEPTION 'Enter a valid transfer reference'
         USING ERRCODE = '23514';
     END IF;
-    INSERT INTO transfer_payment (payment_id, bank_name, transfer_ref)
-    VALUES (v_payment_id, p_bank_name, p_transfer_ref);
   ELSE
     RAISE EXCEPTION 'Use CARD, CASH, or TRANSFER' USING ERRCODE = '23514';
+  END IF;
+
+  INSERT INTO payment (res_id, amount_mad, payment_method)
+  VALUES (p_res_id, p_amount_mad, p_method)
+  RETURNING payment_id INTO v_payment_id;
+
+  IF p_method = 'CARD' THEN
+    INSERT INTO card_payment (payment_id, card_brand, card_last4, auth_code)
+    VALUES (v_payment_id, p_card_brand, p_card_last4, p_auth_code);
+  ELSIF p_method = 'CASH' THEN
+    INSERT INTO cash_payment (
+      payment_id, currency_code, amount_in_currency, receipt_no
+    )
+    VALUES (v_payment_id, v_currency, v_cash_amount, p_receipt_no);
+  ELSE
+    INSERT INTO transfer_payment (payment_id, bank_name, transfer_ref)
+    VALUES (v_payment_id, p_bank_name, p_transfer_ref);
   END IF;
 
   RETURN v_payment_id;

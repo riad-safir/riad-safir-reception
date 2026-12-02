@@ -18,7 +18,6 @@ AS $$
   LIMIT 1;
 $$;
 
--- sum rooms and payments apart so multi room stays do not fan out payment rows
 CREATE OR REPLACE VIEW reservation_financials AS
 WITH room_charges AS (
     SELECT
@@ -57,7 +56,6 @@ SELECT
     ROUND(GREATEST(totals.paid_mad - totals.charge_mad, 0), 2) AS credit_mad
 FROM totals;
 
--- stay nights half open check_in to check_out same day turnover ok
 CREATE OR REPLACE FUNCTION pending_hold_minutes()
 RETURNS integer
 LANGUAGE sql

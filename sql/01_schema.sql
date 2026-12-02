@@ -3,7 +3,6 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS myriad;
 SET LOCAL search_path TO myriad, pg_catalog;
 
--- Casablanca date not laptop timezone
 CREATE OR REPLACE FUNCTION business_today()
 RETURNS date
 LANGUAGE sql
@@ -70,6 +69,7 @@ CREATE TABLE reservation (
                      )),
     channel          varchar(60) NOT NULL CHECK (btrim(channel) <> ''),
     special_requests text,
+    hold_until       timestamptz,
     CONSTRAINT reservation_stay_dates CHECK (check_out_date > check_in_date),
     CONSTRAINT booking_before_stay    CHECK (booking_date <= check_in_date)
 );
