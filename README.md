@@ -18,7 +18,9 @@ Two faces on one database:
 
 Auth:
 - Guests do not log in. The `guest` table is contact details on a booking.
-- Host uses `/host` with a desk PIN.
+- Host uses `/host` with a desk PIN set in `HOST_PIN` and the default is `safir`
+- Set `MYRIAD_SECRET` to a long random string so logins and booking links survive a restart
+- A guest booking page only opens from checkout or `/find` because its link carries a key
 
 No Node.js app in this repo.
 

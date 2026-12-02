@@ -1,8 +1,13 @@
+import hashlib
+import hmac
 import math
+import os
 import re
-from datetime import date
+import secrets
+from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -15,6 +20,37 @@ from .property import PROPERTY, room_photo, room_type_meta
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 ROOM_SLOTS = 4
+BUSINESS_TZ = ZoneInfo("Africa/Casablanca")
+
+# This key signs the host cookie and the guest booking links
+# Set MYRIAD_SECRET so they still work after a restart
+SECRET = os.environ.get("MYRIAD_SECRET") or secrets.token_hex(32)
+
+
+def sign(value: str) -> str:
+    key = SECRET.encode()
+    return hmac.new(key, value.encode(), hashlib.sha256).hexdigest()
+
+
+def signed_ok(value: str, token: str | None) -> bool:
+    if not token:
+        return False
+    return hmac.compare_digest(sign(value), token)
+
+
+def booking_token(res_id) -> str:
+    return sign(f"booking:{int(res_id)}")[:32]
+
+
+def booking_token_ok(res_id, token: str | None) -> bool:
+    if not token:
+        return False
+    return hmac.compare_digest(booking_token(res_id), token)
+
+
+def booking_url(res_id) -> str:
+    return f"/booking/{int(res_id)}?k={booking_token(res_id)}"
+
 
 PHONE_COUNTRIES = [
     ("+212", "Morocco"),
@@ -202,6 +238,17 @@ def public_error(exc) -> str:
 templates.env.filters["money"] = money
 templates.env.filters["pretty_date"] = pretty_date
 templates.env.filters["stay_span"] = stay_span
+
+
+def hold_time(value):
+    if not isinstance(value, datetime):
+        return ""
+    if value.tzinfo is not None:
+        value = value.astimezone(BUSINESS_TZ)
+    return value.strftime("%H:%M")
+
+
+templates.env.filters["hold_time"] = hold_time
 
 
 def render(request: Request, name: str, **context):

@@ -11,54 +11,8 @@
     </section>
 
     <section class="stay">
-      <div class="mosaic" aria-label="Photos">
-        <button type="button" class="mosaic__main" data-gallery-open data-gallery-src="/static/img/riad-gallery.jpg" data-gallery-label="Courtyard" aria-label="Courtyard">
-          <img src="/static/img/riad-gallery.jpg" alt="" width="1400" height="1000" fetchpriority="high">
-          <span class="mosaic__tag">Courtyard</span>
-        </button>
-        <button type="button" data-gallery-open data-gallery-src="/static/img/riad-room.jpg" data-gallery-label="Double" aria-label="Double">
-          <img src="/static/img/riad-room.jpg" alt="" width="800" height="600">
-          <span class="mosaic__tag">Double</span>
-        </button>
-        <button type="button" data-gallery-open data-gallery-src="/static/img/riad-suite.jpg" data-gallery-label="Suite" aria-label="Suite">
-          <img src="/static/img/riad-suite.jpg" alt="" width="800" height="600" loading="lazy">
-          <span class="mosaic__tag">Suite</span>
-        </button>
-        <button type="button" data-gallery-open data-gallery-src="/static/img/riad-spa.jpg" data-gallery-label="Spa" aria-label="Spa">
-          <img src="/static/img/riad-spa.jpg" alt="" width="800" height="600" loading="lazy">
-          <span class="mosaic__tag">Spa</span>
-        </button>
-        <button type="button" class="mosaic__more" data-gallery-open data-gallery-src="/static/img/riad-terrace.jpg" data-gallery-label="Bath" aria-label="All photos">
-          <img src="/static/img/riad-terrace.jpg" alt="" width="800" height="600" loading="lazy">
-          <span>All photos</span>
-        </button>
-      </div>
-
-      <form class="book" id="book-form" action="/rooms" method="get" aria-label="Check availability">
-        <div class="book__head">
-          <p class="book__price"><strong>720</strong> MAD <span>/ night</span></p>
-          <p class="book__note">Breakfast included. 30% deposit.</p>
-        </div>
-        <label>
-          <span>Check-in</span>
-          <input class="field" type="date" name="check_in" value="{{ check_in }}" min="{{ today }}" required>
-        </label>
-        <label>
-          <span>Check-out</span>
-          <input class="field" type="date" name="check_out" value="{{ check_out }}" min="{{ today }}" required>
-        </label>
-        <label>
-          <span>Guests</span>
-          <select class="field" name="guests">
-            {% for n in range(1, 9) %}
-            <option value="{{ n }}" {% if n == 2 %}selected{% endif %}>{{ n }} guest{% if n != 1 %}s{% endif %}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <p class="book__nights" id="book-nights" aria-live="polite">1 night</p>
-        <button class="btn" type="submit">Check availability</button>
-        <p class="book__fine">No charge until you confirm</p>
-      </form>
+      {% include "guest/_mosaic.html" %}
+      {% include "guest/_book_form.html" %}
     </section>
   </div>
 
@@ -105,24 +59,6 @@
     {% endfor %}
   </section>
 
-  <section class="where" id="map">
-    <div>
-      <h2>{{ property.address }}</h2>
-      <p class="lede">{{ property.city }}. {{ property.distance }}.</p>
-      <div class="actions">
-        <a class="link" href="{{ property.maps_url }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
-        <a class="link" href="/find">Find booking</a>
-      </div>
-    </div>
-    <div class="where__map">
-      <iframe
-        title="Google Map of Riad Safir"
-        src="{{ property.maps_embed }}"
-        loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
-        allowfullscreen
-      ></iframe>
-    </div>
-  </section>
+  {% include "guest/_map.html" %}
 </main>
 {% endblock %}

@@ -16,6 +16,8 @@ from .web import (
     picked_rooms,
     public_error,
     render,
+    sign,
+    signed_ok,
     today,
 )
 
@@ -25,9 +27,18 @@ HOST_PIN = os.environ.get("HOST_PIN", "safir")
 HOST_COOKIE = "myriad_host"
 
 
+def host_cookie_value() -> str:
+    return sign(f"host:{HOST_PIN}")
+
+
+def is_host(request: Request) -> bool:
+    cookie = request.cookies.get(HOST_COOKIE)
+    return signed_ok(f"host:{HOST_PIN}", cookie)
+
+
 @router.get("/login", response_class=HTMLResponse)
 def host_login_get(request: Request):
-    if request.cookies.get(HOST_COOKIE) == "1":
+    if is_host(request):
         return go("/host")
     return render(request, "host/login.html", today=today())
 
@@ -42,7 +53,12 @@ def host_login_post(request: Request, pin: str = Form(...)):
             error="Wrong desk code",
         )
     response = go("/host")
-    response.set_cookie(HOST_COOKIE, "1", httponly=True, samesite="lax")
+    response.set_cookie(
+        HOST_COOKIE,
+        host_cookie_value(),
+        httponly=True,
+        samesite="lax",
+    )
     return response
 
 
@@ -228,14 +244,19 @@ def host_new_get(request: Request):
 @router.post("/new")
 async def host_new_post(request: Request):
     form = await request.form()
-    guest_id = int(form["guest_id"])
     check_in_date = str(form["check_in_date"])
     check_out_date = str(form["check_out_date"])
     channel = str(form.get("channel") or "Direct")
     room_ids = [str(v) for v in form.getlist("room_ids")]
     guest_counts = [str(v) for v in form.getlist("guest_counts")]
+    rooms = []
 
     try:
+        picked_guest = str(form.get("guest_id") or "").strip()
+        if not picked_guest.isdigit():
+            raise ValueError("Pick a guest first")
+
+        guest_id = int(picked_guest)
         rooms, counts = picked_rooms(room_ids, guest_counts)
         if not rooms:
             raise ValueError("Pick at least one room")
@@ -255,7 +276,7 @@ async def host_new_post(request: Request):
             today=today(),
             check_in=check_in_date,
             check_out=check_out_date,
-            selected_room_ids=rooms if "rooms" in locals() else [],
+            selected_room_ids=rooms,
             error=public_error(exc),
             **booking_form_lists(),
         )

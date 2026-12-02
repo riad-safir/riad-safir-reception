@@ -27,13 +27,13 @@
 
   <div>
     <h1 class="serif-title">{{ rooms|length }} room{{ 's' if rooms|length != 1 else '' }} available</h1>
-    <p class="muted mt-2">
+    <p class="muted space-sm">
       {{ check_in|stay_span(check_out) }}, {{ nights }} night{{ 's' if nights != 1 else '' }}, {{ guests }} guest{{ 's' if guests != 1 else '' }}
     </p>
   </div>
 
   {% if rooms %}
-  <form method="get" action="/checkout" id="room-pick-form" class="mt-8">
+  <form method="get" action="/checkout" id="room-pick-form" class="space-top">
     <input type="hidden" name="check_in" value="{{ check_in }}">
     <input type="hidden" name="check_out" value="{{ check_out }}">
     <div class="room-list">
@@ -52,12 +52,12 @@
             {{ feat(icon, label) }}
             {% endfor %}
           </ul>
-          <p class="muted text-sm">Sleeps {{ r.max_occupancy }}. Breakfast included.</p>
+          <p class="muted small">Sleeps {{ r.max_occupancy }}. Breakfast included.</p>
           {% if r.slug %}
           <button type="button" class="room__more" onclick="document.getElementById('room-{{ r.slug }}').showModal()">See room</button>
           {% endif %}
           <p class="room-row__deal">30% deposit now. Rest at the riad.</p>
-          <label class="room-row__pick mt-4">
+          <label class="room-row__pick space-lg">
             <input type="checkbox" name="room_id" value="{{ r.room_id }}" data-room-pick>
             Select this room
           </label>
@@ -107,10 +107,10 @@
     })();
   </script>
   {% else %}
-  <div class="mt-8">
+  <div class="space-top">
     <h2 class="serif-title">No rooms free for these dates</h2>
-    <p class="muted mt-2">Try different dates or fewer guests.</p>
-    <a class="btn mt-7" href="/">Back home</a>
+    <p class="muted space-sm">Try different dates or fewer guests.</p>
+    <a class="btn space-top" href="/">Back home</a>
   </div>
   {% endif %}
 </main>

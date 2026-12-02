@@ -9,7 +9,7 @@
 {%- endif -%}
 {%- endmacro %}
 
-{% macro status_pill(status) -%}
+{% macro status_pill(status, hold_expired=False) -%}
 {%- set s = (status or '')|lower -%}
 {%- if s == 'confirmed' -%}
 <span class="badge badge-confirmed">{{ status_label(status) }}</span>
@@ -18,7 +18,11 @@
 {%- elif s == 'checked-out' -%}
 <span class="badge badge-checked-out">{{ status_label(status) }}</span>
 {%- elif s == 'pending' -%}
+{%- if hold_expired -%}
+<span class="badge badge-pending">Hold expired</span>
+{%- else -%}
 <span class="badge badge-pending">{{ status_label(status) }}</span>
+{%- endif -%}
 {%- elif s == 'cancelled' -%}
 <span class="badge badge-cancelled">{{ status_label(status) }}</span>
 {%- else -%}

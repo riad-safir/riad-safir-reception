@@ -8,7 +8,7 @@
     <h1>Booking #{{ booking.res_id }}</h1>
     <p>{{ booking.guest_name }}, {{ booking.check_in_date|stay_span(booking.check_out_date) }}</p>
   </div>
-  {{ status_pill(booking.status) }}
+  {{ status_pill(booking.status, booking.hold_expired) }}
 </div>
 
 <div class="stack">
@@ -31,7 +31,11 @@
       <p class="muted small hint">
         {% if booking.status == 'pending' %}
         Take the deposit (about {{ booking.deposit_required_mad|money }} MAD) then confirm.
-        {% if booking.hold_until %} Hold until {{ booking.hold_until|pretty_date }}.{% endif %}
+        {% if booking.hold_expired %}
+        The hold ran out and the room is free for others again
+        {% elif booking.hold_until %}
+        Room held until {{ booking.hold_until|hold_time }}
+        {% endif %}
         {% elif booking.status == 'confirmed' %}
         Collect {{ booking.balance_due_mad|money }} MAD then check the guest in.
         {% elif booking.status == 'checked-in' %}

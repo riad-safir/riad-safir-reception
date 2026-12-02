@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.status import HTTP_303_SEE_OTHER
 
 from .guest import router as guest_router
-from .host import HOST_COOKIE, router as host_router
+from .host import is_host, router as host_router
 from .web import BASE
 
 app = FastAPI(title="MyRiad")
@@ -17,6 +17,6 @@ app.include_router(host_router)
 async def host_gate(request: Request, call_next):
     path = request.url.path
     if path.startswith("/host") and path != "/host/login":
-        if request.cookies.get(HOST_COOKIE) != "1":
+        if not is_host(request):
             return RedirectResponse("/host/login", status_code=HTTP_303_SEE_OTHER)
     return await call_next(request)

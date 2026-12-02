@@ -5,6 +5,8 @@ from fastapi.responses import HTMLResponse
 
 from . import db
 from .web import (
+    booking_token_ok,
+    booking_url,
     clean_email,
     clean_id_doc,
     clean_name,
@@ -200,7 +202,7 @@ async def guest_checkout_post(request: Request):
                 (res_id, "confirmed"),
                 conn=conn,
             )
-        return go(f"/booking/{res_id}")
+        return go(booking_url(res_id))
     except Exception as exc:
         nights = max(nights_between(check_in, check_out), 1)
         try:
@@ -223,7 +225,12 @@ async def guest_checkout_post(request: Request):
 
 @router.get("/done/{res_id}", response_class=HTMLResponse)
 def guest_done(request: Request, res_id: int):
-    return go(f"/booking/{res_id}")
+    key = request.query_params.get("k")
+
+    if not booking_token_ok(res_id, key):
+        return go("/find")
+
+    return go(booking_url(res_id))
 
 
 @router.get("/find", response_class=HTMLResponse)
@@ -282,11 +289,16 @@ def guest_find_post(
             email=mail,
             last_name=last,
         )
-    return go(f"/booking/{row['res_id']}")
+    return go(booking_url(row["res_id"]))
 
 
 @router.get("/booking/{res_id}", response_class=HTMLResponse)
 def guest_booking(request: Request, res_id: int):
+    key = request.query_params.get("k")
+
+    if not booking_token_ok(res_id, key):
+        return go("/find")
+
     booking = db.fetch_one("SELECT * FROM reservation_detail(%s)", (res_id,))
     if not booking:
         return go("/")

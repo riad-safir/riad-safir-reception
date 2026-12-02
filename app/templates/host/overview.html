@@ -49,7 +49,7 @@
             <span class="who">{{ b.guest_name }}</span>
             <span class="muted small">#{{ b.res_id }}</span>
           </td>
-          <td>{{ status_pill(b.status) }}</td>
+          <td>{{ status_pill(b.status, b.hold_expired) }}</td>
           <td class="num">
             {% if b.balance_due_mad and b.balance_due_mad > 0 %}
             {{ b.balance_due_mad|money }} MAD

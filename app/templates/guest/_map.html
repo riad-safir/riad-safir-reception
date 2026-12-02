@@ -1,0 +1,19 @@
+<section class="where" id="map">
+  <div>
+    <h2>{{ property.address }}</h2>
+    <p class="lede">{{ property.city }}. {{ property.distance }}.</p>
+    <div class="actions">
+      <a class="link" href="{{ property.maps_url }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+      <a class="link" href="/find">Find booking</a>
+    </div>
+  </div>
+  <div class="where__map">
+    <iframe
+      title="Google Map of Riad Safir"
+      src="{{ property.maps_embed }}"
+      loading="lazy"
+      referrerpolicy="no-referrer-when-downgrade"
+      allowfullscreen
+    ></iframe>
+  </div>
+</section>

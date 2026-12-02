@@ -168,7 +168,9 @@ SELECT
     r.res_id,
     r.status,
     g.first_name || ' ' || g.last_name AS guest_name,
-    f.balance_due_mad
+    f.balance_due_mad,
+    (r.status = 'pending'
+     AND NOT reservation_holds_room(r.status, r.hold_until)) AS hold_expired
 FROM reservation r
 JOIN guest g ON g.guest_id = r.guest_id
 JOIN reservation_financials f ON f.res_id = r.res_id
@@ -185,7 +187,9 @@ SELECT
     g.first_name || ' ' || g.last_name AS guest_name,
     f.charge_mad,
     f.paid_mad,
-    f.balance_due_mad
+    f.balance_due_mad,
+    (r.status = 'pending'
+     AND NOT reservation_holds_room(r.status, r.hold_until)) AS hold_expired
 FROM reservation r
 JOIN guest g ON g.guest_id = r.guest_id
 JOIN reservation_financials f ON f.res_id = r.res_id;
@@ -220,7 +224,8 @@ RETURNS TABLE (
     charge_mad numeric,
     paid_mad numeric,
     deposit_required_mad numeric,
-    balance_due_mad numeric
+    balance_due_mad numeric,
+    hold_expired boolean
 )
 LANGUAGE sql
 STABLE
@@ -242,7 +247,9 @@ AS $$
       f.charge_mad,
       f.paid_mad,
       f.deposit_required_mad,
-      f.balance_due_mad
+      f.balance_due_mad,
+      (r.status = 'pending'
+       AND NOT reservation_holds_room(r.status, r.hold_until)) AS hold_expired
   FROM reservation r
   JOIN guest g ON g.guest_id = r.guest_id
   JOIN reservation_financials f ON f.res_id = r.res_id

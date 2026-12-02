@@ -32,7 +32,7 @@
           <span class="muted small">#{{ r.res_id }}</span>
         </td>
         <td>{{ r.check_in_date|stay_span(r.check_out_date) }}</td>
-        <td>{{ status_pill(r.status) }}</td>
+        <td>{{ status_pill(r.status, r.hold_expired) }}</td>
         <td class="num">{{ r.charge_mad|money }} MAD</td>
         <td class="num">{{ r.paid_mad|money }} MAD</td>
         <td class="num">
