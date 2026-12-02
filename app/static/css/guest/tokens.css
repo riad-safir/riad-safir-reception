@@ -1,0 +1,56 @@
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --dawn: #12100e;
+  --ink: #f4f1ea;
+  --grey: #9a9690;
+  --grey-2: #b7b2aa;
+  --line: rgba(244, 241, 234, 0.12);
+  --hot: #ff7a45;
+  --hot-soft: #ff9a6b;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --glass: rgba(22, 19, 17, 0.88);
+  --glass-strong: rgba(22, 19, 17, 0.94);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --surface: #221e1a;
+  --field-bg: #181512;
+  --field-border: rgba(244, 241, 234, 0.18);
+  --nav-fill: rgba(255, 255, 255, 0.08);
+  --nav-fill-scroll: rgba(255, 255, 255, 0.12);
+  --nav-stroke: rgba(255, 255, 255, 0.12);
+  --chip: rgba(255, 255, 255, 0.08);
+  --btn: #f4f1ea;
+  --btn-ink: #101118;
+  --btn-hover: #ffffff;
+  --gap: #2a2622;
+  --card-solid: #1a1714;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --dawn: #efebe4;
+  --ink: #171513;
+  --grey: #6f6a63;
+  --grey-2: #524d46;
+  --line: rgba(23, 21, 19, 0.12);
+  --hot: #e85a2a;
+  --hot-soft: #ff7a45;
+  --glass: rgba(239, 235, 228, 0.88);
+  --glass-strong: rgba(239, 235, 228, 0.94);
+  --glass-border: rgba(23, 21, 19, 0.1);
+  --surface: #f7f4ef;
+  --field-bg: #e6e0d6;
+  --field-border: rgba(23, 21, 19, 0.16);
+  --nav-fill: rgba(23, 21, 19, 0.06);
+  --nav-fill-scroll: rgba(23, 21, 19, 0.1);
+  --nav-stroke: rgba(23, 21, 19, 0.12);
+  --chip: rgba(23, 21, 19, 0.06);
+  --btn: #171513;
+  --btn-ink: #f4f1ea;
+  --btn-hover: #000000;
+  --gap: #ddd6cb;
+  --card-solid: #f3efe8;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
