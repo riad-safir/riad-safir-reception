@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#12100e">
-  <link rel="stylesheet" href="/static/css/guest.css?v=nav43">
+  <link rel="stylesheet" href="/static/css/guest.css">
   <link rel="icon" href="/static/img/logo.svg?v=2" type="image/svg+xml">
   <title>{% block title %}Riad Safir{% endblock %}</title>
   <meta name="description" content="{{ property.blurb }}">
@@ -22,12 +22,13 @@
   <header class="top" id="site-top">
     <div class="entry">
       <div class="glass--nav top-inner">
-        <a href="/" class="logo">Riad <em>Safir</em></a>
+        <a href="/" class="logo"><img src="/static/img/logo.svg?v=2" alt="" width="32" height="32"> <span>Riad <em>Safir</em></span></a>
         <nav aria-label="Main">
           <a href="/#stay">Book</a>
           <a href="/#rooms">Rooms</a>
           <a href="/find">Find</a>
           <a href="/#map">Map</a>
+          <a href="/host">Reception</a>
         </nav>
         <button type="button" class="theme" id="theme-toggle" aria-label="Switch to dark mode">
           <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
