@@ -104,9 +104,12 @@ AS $$
       rt.room_type_id,
       rt.type_name,
       rt.max_occupancy,
-      rate_for_date(rt.room_type_id, business_today()) AS nightly_rate_mad
+      price.nightly_rate_mad
   FROM room rm
   JOIN room_type rt ON rt.room_type_id = rm.room_type_id
+  JOIN LATERAL (
+    SELECT rate_for_date(rt.room_type_id, business_today()) AS nightly_rate_mad
+  ) price ON price.nightly_rate_mad IS NOT NULL
   WHERE (p_room_type_id IS NULL OR rm.room_type_id = p_room_type_id)
     AND p_check_out > p_check_in
     AND NOT EXISTS (
