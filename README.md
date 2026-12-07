@@ -16,9 +16,12 @@ Two faces on one database:
 - Guest site `/` to book a stay
 - Host desk `/host` to manage stays, payments, and check in
 
-Auth:
+## Signing in
+
 - Guests do not log in. The `guest` table is contact details on a booking.
-- Host uses `/host` with a desk PIN set in `HOST_PIN` and the default is `safir`
+- **Reception desk.** Once the app is running, open the [reception desk](http://127.0.0.1:8000/host).
+  Type **`safir`** in the **Desk code** box, then click **Enter desk**.
+- To use a different reception code, set `HOST_PIN` before starting the app.
 - Set `MYRIAD_SECRET` to a long random string so logins and booking links survive a restart
 - A guest booking page only opens from checkout or `/find` because its link carries a key
 
@@ -88,9 +91,9 @@ run in a transaction and roll back the sample changes.
    .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
    ```
 
-3. Visit `http://127.0.0.1:8000/` to search and book rooms or
-   `http://127.0.0.1:8000/host` for the reception desk. The sample uses the
-   local `HOST_PIN` default described above.
+3. Open the [guest site](http://127.0.0.1:8000/) to search and book rooms.
+   To try the [reception desk](http://127.0.0.1:8000/host), type **`safir`**
+   in the **Desk code** box and click **Enter desk**.
 
 ## Demonstrate the sample data
 
