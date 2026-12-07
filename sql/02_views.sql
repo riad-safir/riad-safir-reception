@@ -11,7 +11,7 @@ STABLE
 SET search_path TO myriad, pg_catalog
 AS $$
   SELECT nightly_rate_mad
-  FROM room_rate
+  FROM myriad.room_rate
   WHERE room_type_id = p_room_type_id
     AND rate_start_date <= p_date
   ORDER BY rate_start_date DESC

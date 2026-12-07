@@ -67,7 +67,9 @@ VALUES (1, 'Visa', '4242', 'AUTH-DEMO-01');
 
 UPDATE reservation SET status = 'confirmed' WHERE res_id = 1;
 
-INSERT INTO reservation (guest_id, booking_date, check_in_date, check_out_date, status, channel, special_requests)
+INSERT INTO reservation (
+  guest_id, booking_date, check_in_date, check_out_date, status, channel, special_requests, hold_until
+)
 VALUES (
   2,
   business_today() - 2,
@@ -75,15 +77,12 @@ VALUES (
   business_today() + 4,
   'pending',
   'Booking.com',
-  'Late arrival after 22:00'
+  'Late arrival after 22:00',
+  clock_timestamp() + make_interval(mins => pending_hold_minutes())
 );
 
 INSERT INTO room_reservation (res_id, room_id, num_guests, agreed_rate_mad) VALUES
   (2, 5, 2, rate_for_date(2, business_today() - 2));
-
-UPDATE reservation
-SET hold_until = clock_timestamp() + make_interval(mins => pending_hold_minutes())
-WHERE res_id = 2;
 
 INSERT INTO reservation (guest_id, booking_date, check_in_date, check_out_date, status, channel)
 VALUES (
@@ -99,19 +98,21 @@ INSERT INTO room_reservation (res_id, room_id, num_guests, agreed_rate_mad) VALU
   (3, 3, 2, rate_for_date(1, business_today() - 8));
 
 INSERT INTO payment (res_id, payment_date, amount_mad, payment_method)
-SELECT 3, business_today() - 8, f.charge_mad, 'TRANSFER'
+SELECT 3, business_today() - 8, f.charge_mad - 500, 'TRANSFER'
 FROM reservation_financials f WHERE f.res_id = 3;
 
 INSERT INTO transfer_payment (payment_id, bank_name, transfer_ref)
 VALUES (2, 'CIH Bank', 'TRF-DEMO-8841');
 
+INSERT INTO payment (res_id, payment_date, amount_mad, payment_method)
+VALUES (3, business_today() - 5, 500.00, 'CASH');
+
+INSERT INTO cash_payment (payment_id, currency_code, amount_in_currency, receipt_no)
+VALUES (3, 'EUR', 47.00, 'CASH-DEMO-03');
+
 UPDATE reservation SET status = 'confirmed' WHERE res_id = 3;
 UPDATE reservation SET status = 'checked-in' WHERE res_id = 3;
 UPDATE reservation SET status = 'checked-out' WHERE res_id = 3;
-
-COMMIT;
-
-SET search_path TO myriad, pg_catalog;
 
 SELECT 'room_type' AS entity, COUNT(*) AS n FROM room_type
 UNION ALL SELECT 'room', COUNT(*) FROM room
@@ -119,3 +120,5 @@ UNION ALL SELECT 'guest', COUNT(*) FROM guest
 UNION ALL SELECT 'reservation', COUNT(*) FROM reservation
 UNION ALL SELECT 'payment', COUNT(*) FROM payment
 ORDER BY 1;
+
+COMMIT;
