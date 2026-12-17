@@ -218,9 +218,9 @@ def public_error(exc) -> str:
         return "That status change is not allowed from the current booking state."
     if "id / passport" in lower:
         return raw
-    if "valid email" in lower or "email is too long" in lower:
+    if "valid email" in lower or "email is too long" in lower or "guest_email_format" in lower:
         return "Enter a valid email address"
-    if "valid phone" in lower or "country code" in lower:
+    if "valid phone" in lower or "country code" in lower or "guest_phone_format" in lower:
         return "Enter a valid phone number with the country code"
     if "must use letters only" in lower or "is required" in lower or "is too long" in lower:
         return raw
