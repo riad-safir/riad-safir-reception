@@ -1,6 +1,18 @@
-
+-- MyRiad / Riad Safir Marrakech -- CSC 3326 Part 6
+-- schema.sql: schema, constraints, views and rules.
+-- Runs on a clean PostgreSQL database:
+--   psql -X -v ON_ERROR_STOP=1 -d myriad -f schema.sql
 
 BEGIN;
+
+-- Clear any previous installation so this file runs from top to bottom on a
+-- database that already holds an older MyRiad schema. CASCADE removes the
+-- tables, views, functions and triggers that belong to these two schemas.
+DROP SCHEMA IF EXISTS myriad_internal CASCADE;
+DROP SCHEMA IF EXISTS myriad CASCADE;
+
+-- 01_schema.sql
+
 CREATE SCHEMA IF NOT EXISTS myriad;
 SET LOCAL search_path TO myriad, pg_catalog;
 
@@ -36,6 +48,7 @@ CREATE TABLE room_type (
 
 CREATE TABLE room (
     room_id      integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- RESTRICT: a room type that still has rooms must not be deleted or renumbered.
     room_type_id integer NOT NULL
                  REFERENCES room_type (room_type_id)
                  ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -45,6 +58,7 @@ CREATE TABLE room (
 );
 
 CREATE TABLE room_rate (
+    -- RESTRICT: a price list must keep the room type it prices.
     room_type_id     integer NOT NULL
                      REFERENCES room_type (room_type_id)
                      ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -56,6 +70,7 @@ CREATE TABLE room_rate (
 
 CREATE TABLE reservation (
     res_id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- RESTRICT: a guest with booking history is never deleted; bookings are records.
     guest_id         integer NOT NULL
                      REFERENCES guest (guest_id)
                      ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -76,9 +91,11 @@ CREATE TABLE reservation (
 );
 
 CREATE TABLE room_reservation (
+    -- RESTRICT: deleting a reservation must not silently drop its room allocations.
     res_id          integer NOT NULL
                     REFERENCES reservation (res_id)
                     ON UPDATE RESTRICT ON DELETE RESTRICT,
+    -- RESTRICT: a room that is allocated to a stay must not be deleted.
     room_id         integer NOT NULL
                     REFERENCES room (room_id)
                     ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -99,6 +116,7 @@ CREATE TABLE bank (
 
 CREATE TABLE payment (
     payment_id     integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- RESTRICT: a payment is a financial record and must keep its reservation.
     res_id         integer NOT NULL
                    REFERENCES reservation (res_id)
                    ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -111,9 +129,11 @@ CREATE TABLE payment (
 );
 
 CREATE TABLE card_payment (
+    -- RESTRICT: the card detail must not outlive the payment it describes.
     payment_id integer PRIMARY KEY
                REFERENCES payment (payment_id)
                ON UPDATE RESTRICT ON DELETE RESTRICT,
+    -- RESTRICT: a card brand in use must not be removed from the list.
     card_brand varchar(40) NOT NULL
                REFERENCES card_brand (brand_name)
                ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -124,6 +144,7 @@ CREATE TABLE card_payment (
 );
 
 CREATE TABLE cash_payment (
+    -- RESTRICT: the cash detail must not outlive the payment it describes.
     payment_id         integer PRIMARY KEY
                        REFERENCES payment (payment_id)
                        ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -136,9 +157,11 @@ CREATE TABLE cash_payment (
 );
 
 CREATE TABLE transfer_payment (
+    -- RESTRICT: the transfer detail must not outlive the payment it describes.
     payment_id   integer PRIMARY KEY
                  REFERENCES payment (payment_id)
                  ON UPDATE RESTRICT ON DELETE RESTRICT,
+    -- RESTRICT: a bank in use must not be removed from the list.
     bank_name    varchar(80) NOT NULL
                  REFERENCES bank (bank_name)
                  ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -541,6 +564,8 @@ CREATE TABLE IF NOT EXISTS myriad_internal.agreed_room_rate (
 ALTER TABLE myriad_internal.agreed_room_rate
   DROP CONSTRAINT IF EXISTS agreed_room_rate_res_id_fkey,
   DROP CONSTRAINT IF EXISTS agreed_room_rate_room_id_fkey,
+  -- CASCADE: this is an internal price snapshot, meaningless once its parent
+  -- reservation or room is gone, so it must not block a legitimate delete.
   ADD CONSTRAINT agreed_room_rate_res_id_fkey FOREIGN KEY (res_id)
     REFERENCES reservation (res_id) ON UPDATE RESTRICT ON DELETE CASCADE,
   ADD CONSTRAINT agreed_room_rate_room_id_fkey FOREIGN KEY (room_id)
