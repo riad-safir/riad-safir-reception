@@ -1,0 +1,42 @@
+html {
+  background: var(--dawn);
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--dawn);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.55;
+  letter-spacing: -0.014em;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+a { color: inherit; text-decoration: none; }
+a:hover { opacity: 0.78; }
+img { max-width: 100%; display: block; }
+button, input, select { font: inherit; color: inherit; }
+
+input, select, textarea {
+  background: var(--glass-strong);
+  color: var(--ink);
+}
+
+select option {
+  background: var(--card-solid);
+  color: var(--ink);
+}
+
+.entry {
+  width: min(980px, calc(100% - 2rem));
+  margin: 0 auto;
+}
+
+@media (max-width: 480px) {
+  .entry { width: min(980px, calc(100% - 1.25rem)); }
+}

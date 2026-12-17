@@ -1,0 +1,116 @@
+{% extends "host/base.html" %}
+{% from "host/_status.html" import status_pill %}
+{% block title %}Booking #{{ booking.res_id }} / Riad Safir{% endblock %}
+{% block page_label %}Booking{% endblock %}
+{% block content %}
+<div class="desk-head">
+  <div>
+    <h1>Booking #{{ booking.res_id }}</h1>
+    <p>{{ booking.guest_name }}, {{ booking.check_in_date|stay_span(booking.check_out_date) }}</p>
+  </div>
+  {{ status_pill(booking.status, booking.hold_expired) }}
+</div>
+
+<div class="stack">
+  <section class="card">
+    <div class="card-body">
+      <dl class="money">
+        <div>
+          <dt>Charge</dt>
+          <dd>{{ booking.charge_mad|money }} MAD</dd>
+        </div>
+        <div>
+          <dt>Paid</dt>
+          <dd>{{ booking.paid_mad|money }} MAD</dd>
+        </div>
+        <div>
+          <dt>Balance due</dt>
+          <dd>{{ booking.balance_due_mad|money }} MAD</dd>
+        </div>
+      </dl>
+      <p class="muted small hint">
+        {% if booking.status == 'pending' %}
+        Take the deposit (about {{ booking.deposit_required_mad|money }} MAD) then confirm.
+        {% if booking.hold_expired %}
+        The hold ran out and the room is free for others again
+        {% elif booking.hold_until %}
+        Room held until {{ booking.hold_until|hold_time }}
+        {% endif %}
+        {% elif booking.status == 'confirmed' %}
+        Collect {{ booking.balance_due_mad|money }} MAD then check the guest in.
+        {% elif booking.status == 'checked-in' %}
+        Guest is in house. Check out when they leave.
+        {% elif booking.status == 'checked-out' %}
+        Stay finished.
+        {% else %}
+        Status: {{ booking.status }}
+        {% endif %}
+      </p>
+    </div>
+  </section>
+
+  <div class="split">
+    <section class="card">
+      <div class="card-head"><h2>Stay</h2></div>
+      <div class="card-body">
+        <dl class="kv">
+          <div><dt>Guest</dt><dd>{{ booking.guest_name }}</dd></div>
+          <div><dt>Check in</dt><dd>{{ booking.check_in_date|pretty_date }}</dd></div>
+          <div><dt>Check out</dt><dd>{{ booking.check_out_date|pretty_date }}</dd></div>
+          <div><dt>Deposit needed</dt><dd>{{ booking.deposit_required_mad|money }} MAD</dd></div>
+        </dl>
+        <h2 class="sub">Rooms</h2>
+        <ul class="plain">
+          {% for r in rooms %}
+          <li>{{ r.room_no }}, {{ r.num_guests }} guest{{ 's' if r.num_guests != 1 else '' }}, {{ r.agreed_rate_mad|money }} MAD / night</li>
+          {% else %}
+          <li class="muted">No rooms</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Payments</h2></div>
+      <div class="card-body">
+        <ul class="plain">
+          {% for p in payments %}
+          <li>
+            #{{ p.payment_id }}, {{ p.payment_date|pretty_date }}, {{ p.payment_method }}, {{ p.amount_mad|money }} MAD
+            {% if p.currency_code and p.currency_code != 'MAD' and p.amount_in_currency %}
+            ({{ p.amount_in_currency|money }} {{ p.currency_code }} cash)
+            {% endif %}
+          </li>
+          {% else %}
+          <li class="muted">None yet</li>
+          {% endfor %}
+        </ul>
+        {% if next_status %}
+        <h2 class="sub">Move the stay</h2>
+        <p class="muted small">Confirm needs the deposit paid. Check in needs balance 0.</p>
+        <div class="actions">
+          {% for s in next_status %}
+          <form method="post" action="/host/reservations/{{ booking.res_id }}/status">
+            <input type="hidden" name="status" value="{{ s }}">
+            {% if s == 'confirmed' %}
+            <button class="btn btn-sm" type="submit">Confirm booking</button>
+            {% elif s == 'checked-in' %}
+            <button class="btn btn-sm" type="submit">Check in guest</button>
+            {% elif s == 'checked-out' %}
+            <button class="btn btn-sm" type="submit">Check out guest</button>
+            {% elif s == 'cancelled' %}
+            <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+            {% else %}
+            <button class="btn btn-ghost btn-sm" type="submit">{{ s }}</button>
+            {% endif %}
+          </form>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  {% include "host/_payment_form.html" %}
+</div>
+{% endblock %}

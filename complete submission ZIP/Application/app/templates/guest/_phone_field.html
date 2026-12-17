@@ -1,0 +1,30 @@
+{% set selected_code = form.phone_country if form and form.phone_country else '+212' %}
+<label class="{{ label_class|default('span-all') }}">
+  <span>{{ label|default('Phone') }}</span>
+  <div class="phone-row">
+    <select
+      class="field phone-country"
+      name="phone_country"
+      {% if required|default(true) %}required{% endif %}
+      aria-label="Country code"
+    >
+      {% for code, country in phone_countries %}
+      <option value="{{ code }}" {% if code == selected_code %}selected{% endif %}>{{ code }} {{ country }}</option>
+      {% endfor %}
+    </select>
+    <input
+      class="field phone-local"
+      type="tel"
+      name="phone_local"
+      {% if required|default(true) %}required{% endif %}
+      autocomplete="tel-national"
+      inputmode="tel"
+      pattern="[0-9][0-9\s\-()]{5,18}"
+      minlength="6"
+      maxlength="20"
+      placeholder="612 345 678"
+      title="Local number without the country code"
+      value="{{ form.phone_local if form and form.phone_local else '' }}"
+    >
+  </div>
+</label>

@@ -1,0 +1,16 @@
+schema.sql: completed
+myriad.bank | 10
+myriad.card_brand | 10
+myriad.card_payment | 31
+myriad.cash_payment | 31
+myriad.guest | 40
+myriad.payment | 93
+myriad.reservation | 43
+myriad.room | 21
+myriad.room_rate | 28
+myriad.room_reservation | 59
+myriad.room_type | 10
+myriad.transfer_payment | 31
+myriad_internal.agreed_room_rate | 59
+myriad_internal.write_gate | 1
+data.sql: completed

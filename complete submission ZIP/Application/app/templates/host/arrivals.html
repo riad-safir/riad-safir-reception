@@ -1,0 +1,47 @@
+{% extends "host/base.html" %}
+{% block title %}Arrivals / Riad Safir{% endblock %}
+{% block page_label %}Arrivals{% endblock %}
+{% block content %}
+<div class="desk-head">
+  <div>
+    <h1>Arrivals</h1>
+    <p>Confirmed guests expected to check in today.</p>
+  </div>
+</div>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr>
+        <th>Guest</th>
+        <th>Rooms</th>
+        <th class="num">Still due</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for a in rows %}
+      <tr>
+        <td>
+          <span class="who">{{ a.guest_name }}</span>
+          <span class="muted small">#{{ a.res_id }}</span>
+        </td>
+        <td>{{ a.room_nos }}</td>
+        <td class="num">
+          {% if a.balance_due_mad and a.balance_due_mad > 0 %}
+          {{ a.balance_due_mad|money }} MAD
+          {% else %}
+          <span class="muted">Settled</span>
+          {% endif %}
+        </td>
+        <td><a class="link" href="/host/reservations/{{ a.res_id }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No arrivals today.</p>
+  {% endif %}
+</section>
+{% endblock %}

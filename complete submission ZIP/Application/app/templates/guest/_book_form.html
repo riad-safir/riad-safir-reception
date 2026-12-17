@@ -1,0 +1,25 @@
+<form class="book" id="book-form" action="/rooms" method="get" aria-label="Check availability">
+  <div class="book__head">
+    <p class="book__price"><strong>720</strong> MAD <span>/ night</span></p>
+    <p class="book__note">Breakfast included. 30% deposit.</p>
+  </div>
+  <label>
+    <span>Check-in</span>
+    <input class="field" type="date" name="check_in" value="{{ check_in }}" min="{{ today }}" required>
+  </label>
+  <label>
+    <span>Check-out</span>
+    <input class="field" type="date" name="check_out" value="{{ check_out }}" min="{{ today }}" required>
+  </label>
+  <label>
+    <span>Guests</span>
+    <select class="field" name="guests">
+      {% for n in range(1, 9) %}
+      <option value="{{ n }}" {% if n == 2 %}selected{% endif %}>{{ n }} guest{% if n != 1 %}s{% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <p class="book__nights" id="book-nights" aria-live="polite">1 night</p>
+  <button class="btn" type="submit">Check availability</button>
+  <p class="book__fine">No charge until you confirm</p>
+</form>

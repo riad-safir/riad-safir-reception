@@ -1,0 +1,252 @@
+{
+  "file": "README.pdf",
+  "pages": 1,
+  "embedded_screenshots": 16,
+  "same_document_zoom_links": 16,
+  "external_image_links": 0,
+  "images": {
+    "01_guest_home.jpg": {
+      "width": 1520,
+      "height": 2276,
+      "sha256": "8e99aea7bf73b9c80a290f9d806259a8dae2f0110d3756addedf38c0fa177b68"
+    },
+    "02_guest_rooms.jpg": {
+      "width": 1521,
+      "height": 728,
+      "sha256": "fe75a3c939dfba32a4cea4288562e81ee8e8a430b884c0b45edd88ce395d41cd"
+    },
+    "03_guest_checkout.jpg": {
+      "width": 1520,
+      "height": 1769,
+      "sha256": "59c96ae8ff50ccf77632a224c2b6bf5589be2341ceb35d11e9db77a91682da75"
+    },
+    "04_guest_confirmation.jpg": {
+      "width": 1520,
+      "height": 1307,
+      "sha256": "159653bae0f299c23cc3cc6c91756763a4758e9bd7cf351137732146cd9d5897"
+    },
+    "05_guest_find.jpg": {
+      "width": 1520,
+      "height": 1016,
+      "sha256": "1a5b7c52fa4c2c00461a88563cc00530b83be79244f93f77f822fd9661114ac1"
+    },
+    "06_guest_booking.jpg": {
+      "width": 1520,
+      "height": 1307,
+      "sha256": "950b94f68906b887329ed189eae53ffcababc01be8ae348595d52f64eeb7e3b6"
+    },
+    "07_host_login.jpg": {
+      "width": 1536,
+      "height": 735,
+      "sha256": "25c406b1022a62fea43be7156720a79bbf98313c9393eaff3243e31046080544"
+    },
+    "08_host_overview.jpg": {
+      "width": 1520,
+      "height": 762,
+      "sha256": "956a80f3f3d7f239255cb119154cb6fa2689dc68cd0dbf2f501fd5052c44edf0"
+    },
+    "09_host_arrivals.jpg": {
+      "width": 1536,
+      "height": 735,
+      "sha256": "e404e458fe433412a85a509641722a078e302b2f1700a724755c7d512c32be2c"
+    },
+    "10_host_bookings.jpg": {
+      "width": 1521,
+      "height": 728,
+      "sha256": "711f4efa3e611dc82f61f226846d997a22f702742a43ce4b0df595287f917a00"
+    },
+    "11_host_detail.jpg": {
+      "width": 1520,
+      "height": 1084,
+      "sha256": "bdb32a00d66fb4a6970c5c5043a031a30cfab74636c77a8a658f4e384b63ce94"
+    },
+    "12_host_availability.jpg": {
+      "width": 1521,
+      "height": 728,
+      "sha256": "6278e4bfe81f7266118b16998094f544c81030e89b643f1e8f06a4ff05f56fa2"
+    },
+    "13_host_new_booking.jpg": {
+      "width": 1372,
+      "height": 735,
+      "sha256": "244bc8dba48f97f907b87a25e98f3bd42e5ec745e7428d36b8735511a584e212"
+    },
+    "14_rejected_insert.jpg": {
+      "width": 1521,
+      "height": 728,
+      "sha256": "43d1f9c9bbd7ec0e7834e46c28d62ed89d480905e972f3ec8d16512b4007b11d"
+    },
+    "15_host_add_guest.jpg": {
+      "width": 1521,
+      "height": 728,
+      "sha256": "de9cc364f0540985301b5bfc7fe54eabe7f446827435039b8ca53ead6dd2599b"
+    },
+    "16_host_updated_booking.jpg": {
+      "width": 1521,
+      "height": 728,
+      "sha256": "485c29203dca9bdea03dbe80b0015e39144fe0c0366482303393be00bab11386"
+    }
+  },
+  "sha256": "6e52d454490926e7c8aa652a0053022295054e392f4d5e8d56957abc6149ea95",
+  "focus_rectangles": [
+    {
+      "screen": 1,
+      "caption": "Guest home",
+      "focus": [
+        129.42168537149024,
+        622.5854957585489,
+        193.71610990410034,
+        654.0897637795277
+      ]
+    },
+    {
+      "screen": 2,
+      "caption": "Room search",
+      "focus": [
+        350.1363751406074,
+        557.8173228346458,
+        551.2770106861643,
+        654.0897637795277
+      ]
+    },
+    {
+      "screen": 3,
+      "caption": "Guest checkout",
+      "focus": [
+        698.483801293493,
+        613.556290621954,
+        781.2051750844599,
+        654.0897637795277
+      ]
+    },
+    {
+      "screen": 4,
+      "caption": "Confirmation",
+      "focus": [
+        973.0013690666249,
+        599.2284676695446,
+        1084.9631978625089,
+        654.0897637795277
+      ]
+    },
+    {
+      "screen": 5,
+      "caption": "Find booking",
+      "focus": [
+        89.55407960815918,
+        421.2428011656024,
+        233.5837156674314,
+        491.8173228346458
+      ]
+    },
+    {
+      "screen": 6,
+      "caption": "Saved booking",
+      "focus": [
+        394.72577851544384,
+        436.9560267246626,
+        506.68760731132795,
+        491.8173228346458
+      ]
+    },
+    {
+      "screen": 7,
+      "caption": "Desk login",
+      "focus": [
+        639.2496111200386,
+        395.5448818897638,
+        840.4393652579143,
+        491.8173228346458
+      ]
+    },
+    {
+      "screen": 8,
+      "caption": "Desk overview",
+      "focus": [
+        932.9625260917188,
+        397.7179606092546,
+        1125.002040837415,
+        491.8173228346458
+      ]
+    },
+    {
+      "screen": 9,
+      "caption": "Expected arrivals",
+      "focus": [
+        60.97402056885741,
+        233.2724409448819,
+        262.1637747067332,
+        329.5448818897639
+      ]
+    },
+    {
+      "screen": 10,
+      "caption": "Booking list",
+      "focus": [
+        350.1363751406074,
+        233.27244094488194,
+        551.2770106861643,
+        329.5448818897639
+      ]
+    },
+    {
+      "screen": 11,
+      "caption": "Booking detail / hard query",
+      "focus": [
+        672.3472048696865,
+        263.39754423685974,
+        807.3417715082663,
+        329.5448818897639
+      ]
+    },
+    {
+      "screen": 12,
+      "caption": "Whole-stay availability",
+      "focus": [
+        928.4119656917885,
+        233.27244094488194,
+        1129.5526012373455,
+        329.5448818897639
+      ]
+    },
+    {
+      "screen": 13,
+      "caption": "New booking",
+      "focus": [
+        71.71461942257214,
+        79.21524829396328,
+        251.42317585301845,
+        167.27244094488196
+      ]
+    },
+    {
+      "screen": 14,
+      "caption": "Rejected insert: CHECK",
+      "focus": [
+        350.1363751406074,
+        71.00000000000003,
+        551.2770106861643,
+        167.27244094488196
+      ]
+    },
+    {
+      "screen": 15,
+      "caption": "Add guest panel",
+      "focus": [
+        639.274170416198,
+        71.00000000000003,
+        840.4148059617548,
+        167.27244094488196
+      ]
+    },
+    {
+      "screen": 16,
+      "caption": "Payment and check-in update",
+      "focus": [
+        928.4119656917885,
+        71.00000000000003,
+        1129.5526012373455,
+        167.27244094488196
+      ]
+    }
+  ]
+}

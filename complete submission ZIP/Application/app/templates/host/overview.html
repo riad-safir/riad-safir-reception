@@ -1,0 +1,89 @@
+{% extends "host/base.html" %}
+{% from "host/_status.html" import status_pill %}
+{% block title %}Today / Riad Safir{% endblock %}
+{% block page_label %}Today{% endblock %}
+{% block content %}
+<div class="desk-head">
+  <div>
+    <h1>Today</h1>
+    <p>Arrivals, free rooms, and open stays.</p>
+  </div>
+  <a class="btn" href="/host/new">New booking</a>
+</div>
+
+<div class="stats">
+  <a class="stat" href="/host/availability">
+    <span>Rooms free tonight</span>
+    <strong>{{ free_tonight }}</strong>
+  </a>
+  <a class="stat" href="/host/arrivals">
+    <span>Arrivals today</span>
+    <strong>{{ arrivals|length }}</strong>
+  </a>
+  <a class="stat" href="/host/reservations">
+    <span>Open stays</span>
+    <strong>{{ bookings|length }}</strong>
+  </a>
+</div>
+
+<div class="split">
+  <section class="card">
+    <div class="card-head">
+      <h2>Open stays</h2>
+      <a class="link" href="/host/reservations">All bookings</a>
+    </div>
+    {% if bookings %}
+    <table>
+      <thead>
+        <tr>
+          <th>Guest</th>
+          <th>Status</th>
+          <th class="num">Balance</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for b in bookings %}
+        <tr>
+          <td>
+            <span class="who">{{ b.guest_name }}</span>
+            <span class="muted small">#{{ b.res_id }}</span>
+          </td>
+          <td>{{ status_pill(b.status, b.hold_expired) }}</td>
+          <td class="num">
+            {% if b.balance_due_mad and b.balance_due_mad > 0 %}
+            {{ b.balance_due_mad|money }} MAD
+            {% else %}
+            <span class="muted">Settled</span>
+            {% endif %}
+          </td>
+          <td><a class="link" href="/host/reservations/{{ b.res_id }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No open stays right now.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Arrivals</h2>
+      <a class="link" href="/host/arrivals">View all</a>
+    </div>
+    {% if arrivals %}
+    <ul class="list">
+      {% for a in arrivals %}
+      <li>
+        <a href="/host/reservations/{{ a.res_id }}">{{ a.guest_name }}</a>
+        <p>Rooms {{ a.room_nos }}{% if a.balance_due_mad and a.balance_due_mad > 0 %}, {{ a.balance_due_mad|money }} MAD due{% else %}, settled{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No arrivals today.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

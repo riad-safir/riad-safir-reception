@@ -1,0 +1,107 @@
+{% extends "host/base.html" %}
+{% block title %}New booking / Riad Safir{% endblock %}
+{% block page_label %}New booking{% endblock %}
+{% block content %}
+<div class="desk-head">
+  <div>
+    <h1>New booking</h1>
+    <p>Pick guest, dates, and rooms. Saves as pending.</p>
+  </div>
+</div>
+
+<div class="stack">
+  <section class="card">
+    <div class="card-body">
+      <form method="post" action="/host/new">
+        <div class="fields">
+          <label class="span-all">
+            <span>Guest</span>
+            <select name="guest_id" required>
+              {% for g in guests %}
+              <option value="{{ g.guest_id }}">{{ g.first_name }} {{ g.last_name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            <span>Check in</span>
+            <input type="date" name="check_in_date" value="{{ check_in }}" required>
+          </label>
+          <label>
+            <span>Check out</span>
+            <input type="date" name="check_out_date" value="{{ check_out }}" required>
+          </label>
+          <label class="span-all">
+            <span>Channel</span>
+            <input name="channel" value="Direct" required>
+          </label>
+        </div>
+
+        <h2 class="sub">Rooms</h2>
+        <p class="muted small">Fill one or more rows. Leave extras as none.</p>
+        <div class="mt">
+          {% for i in range(room_slots) %}
+          {% set preselect = selected_room_ids[i] if selected_room_ids and i < selected_room_ids|length else none %}
+          <div class="room-line">
+            <label>
+              <span>Room {{ i + 1 }}</span>
+              <select name="room_ids">
+                <option value="">none</option>
+                {% for r in rooms %}
+                <option value="{{ r.room_id }}" {% if preselect == r.room_id %}selected{% endif %}>
+                  {{ r.room_no }}, {{ r.type_name }}, max {{ r.max_occupancy }}
+                </option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              <span>People</span>
+              <input type="number" min="1" name="guest_counts" value="1">
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="submit">Save as pending</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <details class="card guest-add">
+    <summary class="card-head">Need a new guest first</summary>
+    <div class="card-body">
+      <form method="post" action="/host/guests">
+        <div class="fields">
+          <label>
+            <span>First name</span>
+            <input name="first_name" required pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" maxlength="80" title="Letters only">
+          </label>
+          <label>
+            <span>Last name</span>
+            <input name="last_name" required pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" maxlength="80" title="Letters only">
+          </label>
+          <label>
+            <span>Email</span>
+            <input type="email" name="email" maxlength="254" pattern="[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}" title="Example: name@email.com">
+          </label>
+          {% with required=false, label_class='' %}
+          {% include "guest/_phone_field.html" %}
+          {% endwith %}
+          <label>
+            <span>Nationality</span>
+            <input name="nationality" maxlength="80" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" title="Letters only">
+          </label>
+          <label>
+            <span>Id / passport</span>
+            <input name="id_doc_number" minlength="4" maxlength="40" pattern="[A-Za-z0-9\- ]{4,40}" title="4 to 40 letters or numbers">
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn btn-ghost" type="submit">Add guest</button>
+        </div>
+      </form>
+    </div>
+  </details>
+</div>
+{% endblock %}

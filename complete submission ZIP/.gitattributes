@@ -1,0 +1,10 @@
+# Preserve the exact audited deliverable bytes and hashes on every platform.
+* -text whitespace=cr-at-eol
+
+# Captured psql output includes column-padding spaces and final blank lines.
+evidence/*.log whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof
+
+# Preserve the team's existing CSS, including its final blank lines.
+Application/app/static/css/guest/fonts.css whitespace=cr-at-eol,-blank-at-eof
+Application/app/static/css/host/fonts.css whitespace=cr-at-eol,-blank-at-eof
+Application/app/static/css/host/shell.css whitespace=cr-at-eol,-blank-at-eof

@@ -1,0 +1,52 @@
+BEGIN
+SET
+DO
+INSERT 0 4
+INSERT 0 6
+INSERT 0 2
+INSERT 0 5
+INSERT 0 4
+INSERT 0 3
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+UPDATE 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+UPDATE 1
+INSERT 0 6
+INSERT 0 4
+INSERT 0 8
+INSERT 0 16
+INSERT 0 24
+INSERT 0 37
+DO
+SET CONSTRAINTS
+COMMIT
+            table_name            | row_count 
+----------------------------------+-----------
+ myriad.bank                      |        10
+ myriad.card_brand                |        10
+ myriad.card_payment              |        31
+ myriad.cash_payment              |        31
+ myriad.guest                     |        40
+ myriad.payment                   |        93
+ myriad.reservation               |        43
+ myriad.room                      |        21
+ myriad.room_rate                 |        28
+ myriad.room_reservation          |        59
+ myriad.room_type                 |        10
+ myriad.transfer_payment          |        31
+ myriad_internal.agreed_room_rate |        59
+ myriad_internal.write_gate       |         1
+(14 rows)
+

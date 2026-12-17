@@ -1,0 +1,10 @@
+BEGIN
+SET
+CREATE FUNCTION
+DO
+                 result                 
+----------------------------------------
+ All database requirement checks passed
+(1 row)
+
+ROLLBACK

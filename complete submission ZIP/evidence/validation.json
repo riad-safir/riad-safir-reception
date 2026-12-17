@@ -1,0 +1,399 @@
+{
+  "postgresql": "PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35228, 64-bit",
+  "counts": {
+    "myriad.bank": 10,
+    "myriad.card_brand": 10,
+    "myriad.card_payment": 31,
+    "myriad.cash_payment": 31,
+    "myriad.guest": 40,
+    "myriad.payment": 93,
+    "myriad.reservation": 43,
+    "myriad.room": 21,
+    "myriad.room_rate": 28,
+    "myriad.room_reservation": 59,
+    "myriad.room_type": 10,
+    "myriad.transfer_payment": 31,
+    "myriad_internal.agreed_room_rate": 59,
+    "myriad_internal.write_gate": 1
+  },
+  "queries": {
+    "01_availability": {
+      "columns": [
+        "room_no",
+        "type_name",
+        "max_occupancy"
+      ],
+      "rows": [
+        {
+          "room_no": "201",
+          "type_name": "Double Room",
+          "max_occupancy": 2
+        },
+        {
+          "room_no": "202",
+          "type_name": "Double Room",
+          "max_occupancy": 2
+        }
+      ]
+    },
+    "02_balance": {
+      "columns": [
+        "res_id",
+        "lead_guest",
+        "charge_mad",
+        "paid_mad",
+        "balance_due_mad"
+      ],
+      "rows": [
+        {
+          "res_id": 1,
+          "lead_guest": "Amine Bennani",
+          "charge_mad": "2880.00",
+          "paid_mad": "900.00",
+          "balance_due_mad": "1980.00"
+        }
+      ]
+    },
+    "03_arrivals": {
+      "columns": [
+        "res_id",
+        "lead_guest",
+        "rooms"
+      ],
+      "rows": [
+        {
+          "res_id": 1,
+          "lead_guest": "Amine Bennani",
+          "rooms": "101 (Double Room), 102 (Double Room)"
+        }
+      ]
+    },
+    "04_hard_query": {
+      "columns": [
+        "guest_id",
+        "guest",
+        "bookings",
+        "charge_mad",
+        "paid_mad",
+        "due_mad"
+      ],
+      "rows": [
+        {
+          "guest_id": 2,
+          "guest": "Sara El Idrissi",
+          "bookings": 1,
+          "charge_mad": "3750.00",
+          "paid_mad": "0",
+          "due_mad": "3750.00"
+        },
+        {
+          "guest_id": 38,
+          "guest": "Sami Belhaj",
+          "bookings": 1,
+          "charge_mad": "2580.00",
+          "paid_mad": "0",
+          "due_mad": "2580.00"
+        },
+        {
+          "guest_id": 39,
+          "guest": "Houda Mekouar",
+          "bookings": 1,
+          "charge_mad": "2580.00",
+          "paid_mad": "0",
+          "due_mad": "2580.00"
+        },
+        {
+          "guest_id": 36,
+          "guest": "Hicham El Gharbi",
+          "bookings": 1,
+          "charge_mad": "2280.00",
+          "paid_mad": "0",
+          "due_mad": "2280.00"
+        },
+        {
+          "guest_id": 37,
+          "guest": "Amina Bennouna",
+          "bookings": 1,
+          "charge_mad": "2280.00",
+          "paid_mad": "0",
+          "due_mad": "2280.00"
+        },
+        {
+          "guest_id": 35,
+          "guest": "Fatima Slaoui",
+          "bookings": 1,
+          "charge_mad": "2080.00",
+          "paid_mad": "0",
+          "due_mad": "2080.00"
+        },
+        {
+          "guest_id": 1,
+          "guest": "Amine Bennani",
+          "bookings": 1,
+          "charge_mad": "2880.00",
+          "paid_mad": "900.00",
+          "due_mad": "1980.00"
+        },
+        {
+          "guest_id": 3,
+          "guest": "Lucas Martin",
+          "bookings": 1,
+          "charge_mad": "2160.00",
+          "paid_mad": "2160.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 4,
+          "guest": "Youssef Alaoui",
+          "bookings": 1,
+          "charge_mad": "1950.00",
+          "paid_mad": "1950.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 5,
+          "guest": "Salma Berrada",
+          "bookings": 1,
+          "charge_mad": "6560.00",
+          "paid_mad": "6560.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 6,
+          "guest": "Omar Tazi",
+          "bookings": 1,
+          "charge_mad": "1300.00",
+          "paid_mad": "1300.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 7,
+          "guest": "Imane Fassi",
+          "bookings": 1,
+          "charge_mad": "6570.00",
+          "paid_mad": "6570.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 8,
+          "guest": "Mehdi Lahlou",
+          "bookings": 1,
+          "charge_mad": "3280.00",
+          "paid_mad": "3280.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 9,
+          "guest": "Nour Amrani",
+          "bookings": 1,
+          "charge_mad": "4120.00",
+          "paid_mad": "4120.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 10,
+          "guest": "Hamza Benjelloun",
+          "bookings": 1,
+          "charge_mad": "2580.00",
+          "paid_mad": "2580.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 11,
+          "guest": "Aya Chraibi",
+          "bookings": 1,
+          "charge_mad": "9000.00",
+          "paid_mad": "9000.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 12,
+          "guest": "Anas El Mansouri",
+          "bookings": 1,
+          "charge_mad": "1980.00",
+          "paid_mad": "1980.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 13,
+          "guest": "Kenza Idrissi",
+          "bookings": 1,
+          "charge_mad": "7440.00",
+          "paid_mad": "7440.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 14,
+          "guest": "Ilyas Benkirane",
+          "bookings": 1,
+          "charge_mad": "4360.00",
+          "paid_mad": "4360.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 15,
+          "guest": "Hajar Ziani",
+          "bookings": 1,
+          "charge_mad": "5560.00",
+          "paid_mad": "5560.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 16,
+          "guest": "Ayoub Ouazzani",
+          "bookings": 1,
+          "charge_mad": "3720.00",
+          "paid_mad": "3720.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 17,
+          "guest": "Meryem El Fadili",
+          "bookings": 1,
+          "charge_mad": "7560.00",
+          "paid_mad": "7560.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 18,
+          "guest": "Reda Lamrani",
+          "bookings": 1,
+          "charge_mad": "2780.00",
+          "paid_mad": "2780.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 19,
+          "guest": "Chaimae Bouzidi",
+          "bookings": 1,
+          "charge_mad": "6120.00",
+          "paid_mad": "6120.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 20,
+          "guest": "Bilal Kettani",
+          "bookings": 1,
+          "charge_mad": "5960.00",
+          "paid_mad": "5960.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 21,
+          "guest": "Dina El Alami",
+          "bookings": 1,
+          "charge_mad": "5180.00",
+          "paid_mad": "5180.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 22,
+          "guest": "Zakaria Sbai",
+          "bookings": 1,
+          "charge_mad": "5070.00",
+          "paid_mad": "5070.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 23,
+          "guest": "Sofia Bennis",
+          "bookings": 1,
+          "charge_mad": "10040.00",
+          "paid_mad": "10040.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 24,
+          "guest": "Adil Mernissi",
+          "bookings": 1,
+          "charge_mad": "1300.00",
+          "paid_mad": "1300.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 25,
+          "guest": "Ghita Cherkaoui",
+          "bookings": 1,
+          "charge_mad": "4530.00",
+          "paid_mad": "4530.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 26,
+          "guest": "Rachid Haddad",
+          "bookings": 1,
+          "charge_mad": "2600.00",
+          "paid_mad": "2600.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 27,
+          "guest": "Lina Rami",
+          "bookings": 1,
+          "charge_mad": "3280.00",
+          "paid_mad": "3280.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 28,
+          "guest": "Karim Mouline",
+          "bookings": 1,
+          "charge_mad": "3300.00",
+          "paid_mad": "3300.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 29,
+          "guest": "Asmaa El Khattabi",
+          "bookings": 1,
+          "charge_mad": "7640.00",
+          "paid_mad": "7640.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 30,
+          "guest": "Nabil Azzouzi",
+          "bookings": 1,
+          "charge_mad": "1640.00",
+          "paid_mad": "1640.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 31,
+          "guest": "Sanae Tahiri",
+          "bookings": 1,
+          "charge_mad": "6300.00",
+          "paid_mad": "6300.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 32,
+          "guest": "Ismail Jebli",
+          "bookings": 1,
+          "charge_mad": "3440.00",
+          "paid_mad": "3440.00",
+          "due_mad": "0.00"
+        },
+        {
+          "guest_id": 33,
+          "guest": "Zineb Lazrak",
+          "bookings": 1,
+          "charge_mad": "4760.00",
+          "paid_mad": "4760.00",
+          "due_mad": "0.00"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "all_business_tables_at_least_10": true,
+    "all_event_tables_at_least_25": true,
+    "four_nonempty_queries": true,
+    "primary_key_on_all_14_tables": true,
+    "explicit_restrict_or_cascade_foreign_keys": true,
+    "sql_copies_identical": true,
+    "database_requirements": "All database requirement checks passed; changes rolled back",
+    "browser_workflows": "Guest insert and lookup; reception payment insert and check-in update; invalid-date insert rejected",
+    "original_team_checkout": "Unmodified"
+  }
+}

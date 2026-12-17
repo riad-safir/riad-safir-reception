@@ -1,0 +1,27 @@
+{% extends "guest/base.html" %}
+{% block title %}Find booking / {{ property.name }}{% endblock %}
+{% block content %}
+<main class="flow">
+  <p class="kicker">Look up</p>
+  <h1 class="serif-title space-sm">Find booking</h1>
+  <p class="muted space-md">Reservation number, email, and last name from checkout.</p>
+
+  <form class="checkout-block find-form" method="post" action="/find">
+    <div class="stack-fields">
+      <label>
+        <span>Reservation number</span>
+        <input class="field" name="res_id" inputmode="numeric" pattern="[0-9]+" required placeholder="19" value="{{ res_id or '' }}">
+      </label>
+      <label>
+        <span>Email</span>
+        <input class="field" type="email" name="email" required autocomplete="email" maxlength="254" pattern="[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}" title="Example: name@email.com" value="{{ email or '' }}">
+      </label>
+      <label>
+        <span>Last name</span>
+        <input class="field" name="last_name" required autocomplete="family-name" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" maxlength="80" title="Letters only" value="{{ last_name or '' }}">
+      </label>
+    </div>
+    <button class="btn btn-brand wide space-top" type="submit">Open booking</button>
+  </form>
+</main>
+{% endblock %}

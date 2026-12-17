@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#12100e">
+  <title>{% block title %}Desk / Riad Safir{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/host.css?v=desk27">
+  <link rel="icon" href="/static/img/logo.svg?v=2" type="image/svg+xml">
+  <script>
+    (function () {
+      var t = localStorage.getItem("riad-theme");
+      document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark");
+    })();
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="/host">
+          <strong>Riad <em>Safir</em></strong>
+          <small>Reception</small>
+        </a>
+        <div class="sidebar-tools">
+          <form method="post" action="/host/logout">
+            <button type="submit" class="linkish">Log out</button>
+          </form>
+          <button type="button" class="theme" id="theme-toggle" aria-label="Toggle theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3 7 7 0 1 0 21 14.5z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav aria-label="Reception">
+        <a href="/host" {% if request.url.path == '/host' %}aria-current="page"{% endif %}>Today</a>
+        <a href="/host/arrivals" {% if request.url.path.startswith('/host/arrivals') %}aria-current="page"{% endif %}>Arrivals</a>
+        <a href="/host/reservations" {% if request.url.path.startswith('/host/reservations') %}aria-current="page"{% endif %}>Bookings</a>
+        <a href="/host/availability" {% if request.url.path.startswith('/host/availability') %}aria-current="page"{% endif %}>Free rooms</a>
+        <a href="/host/new" {% if request.url.path.startswith('/host/new') %}aria-current="page"{% endif %}>New booking</a>
+      </nav>
+    </aside>
+
+    <div class="page">
+      <header class="topbar">
+        <span>{% block page_label %}Today{% endblock %}</span>
+        <time>{{ today|pretty_date }}</time>
+      </header>
+      <main>
+        {% if error %}
+        <p class="note">{{ error }}</p>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <script src="/static/js/theme.js?v=nav44"></script>
+</body>
+</html>

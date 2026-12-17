@@ -1,0 +1,64 @@
+{% extends "guest/base.html" %}
+{% from "guest/_feats.html" import feat %}
+{% block title %}{{ property.name }}{% endblock %}
+{% block content %}
+<main>
+  <div id="stay" class="stay-anchor">
+    <section class="hero">
+      <p class="eyebrow">{{ property.city }}, Medina</p>
+      <h1>Family riad in the <em>Medina</em></h1>
+      <p class="lede">{{ property.blurb }}</p>
+    </section>
+
+    <section class="stay">
+      {% include "guest/_mosaic.html" %}
+      {% include "guest/_book_form.html" %}
+    </section>
+  </div>
+
+  <ul class="facts feats" aria-label="Property highlights">
+    {{ feat("pin", property.distance) }}
+    {{ feat("price", "from 720 MAD") }}
+    {{ feat("pool", "Pool") }}
+    {{ feat("hammam", "Hammam") }}
+    {{ feat("wifi", "WiFi") }}
+    {{ feat("terrace", "Roof terrace") }}
+  </ul>
+
+  <section class="rooms" id="rooms">
+    <div class="section-head">
+      <h2>Rooms</h2>
+      <a class="link" href="#stay">Check dates</a>
+    </div>
+    <div class="room-list">
+      {% for t in room_types %}
+      <article class="room">
+        <button type="button" data-gallery-open data-gallery-src="{{ t.photo }}" data-gallery-label="{{ t.label }}" aria-label="{{ t.label }}">
+          <img src="{{ t.photo }}" alt="" width="800" height="600" loading="lazy">
+        </button>
+        <div class="room__copy">
+          <h3>{{ t.label }}</h3>
+          {% if t.blurb %}
+          <p class="room__blurb">{{ t.blurb }}</p>
+          {% endif %}
+          <ul class="feats" aria-label="{{ t.label }} features">
+            {% for icon, label in t.feats %}
+            {{ feat(icon, label) }}
+            {% endfor %}
+          </ul>
+          <p class="room__price">{{ t.nightly_rate_mad|money }} MAD</p>
+          {% if t.slug %}
+          <button type="button" class="room__more" onclick="document.getElementById('room-{{ t.slug }}').showModal()">See room</button>
+          {% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% for t in room_types %}
+      {% if t.slug %}{% with room=t %}{% include "guest/_room_sheet.html" %}{% endwith %}{% endif %}
+    {% endfor %}
+  </section>
+
+  {% include "guest/_map.html" %}
+</main>
+{% endblock %}

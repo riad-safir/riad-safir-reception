@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#12100e">
+  <link rel="stylesheet" href="/static/css/guest.css?v=nav46">
+  <link rel="icon" href="/static/img/logo.svg?v=2" type="image/svg+xml">
+  <title>{% block title %}Riad Safir{% endblock %}</title>
+  <meta name="description" content="{{ property.blurb }}">
+  <script>
+    (function () {
+      var t = localStorage.getItem("riad-theme");
+      if (t) document.documentElement.setAttribute("data-theme", t);
+      else document.documentElement.setAttribute("data-theme", "dark");
+    })();
+  </script>
+</head>
+<body>
+  {% include "guest/_icons.html" %}
+  <header class="top" id="site-top">
+    <div class="entry">
+      <div class="glass--nav top-inner">
+        <a href="/" class="logo">Riad <em>Safir</em></a>
+        <nav aria-label="Main">
+          <a href="/#stay">Book</a>
+          <a href="/#rooms">Rooms</a>
+          <a href="/find">Find</a>
+          <a href="/#map">Map</a>
+        </nav>
+        <button type="button" class="theme" id="theme-toggle" aria-label="Switch to dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3 7 7 0 1 0 21 14.5z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2.2M12 19.8V22M4.2 12H2M22 12h-2.2M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="entry page">
+    {% if error %}
+    <p class="note">{{ error }}</p>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer class="site-foot">
+    <div class="entry">
+      <div class="site-foot__grid">
+        <div class="site-foot__brand">
+          <a href="/" class="logo">Riad <em>Safir</em></a>
+          <p>Family riad in the Medina of Marrakech. Five rooms, courtyard, hammam, and breakfast included.</p>
+        </div>
+        <div>
+          <p class="site-foot__label">Visit</p>
+          <p>{{ property.address }}</p>
+          <p>{{ property.city }}</p>
+          <p>{{ property.distance }}</p>
+        </div>
+        <div>
+          <p class="site-foot__label">Contact</p>
+          <p><a href="tel:{{ property.phone | replace(' ', '') }}">{{ property.phone }}</a></p>
+          <p><a href="mailto:{{ property.email }}">{{ property.email }}</a></p>
+          <p><a href="/find">Find booking</a></p>
+        </div>
+        <div>
+          <p class="site-foot__label">Stay</p>
+          <p>30% deposit to confirm</p>
+          <p>We check room availability when you submit your booking.</p>
+          <p><a href="/#stay">Check availability</a></p>
+        </div>
+      </div>
+      <div class="site-foot__bar">
+        <span>© Riad Safir</span>
+        <span>Guest portal / CSC 3326</span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="gallery-dialog">
+    <div class="gallery-stage">
+      <button type="button" class="gallery-close" id="gallery-close" aria-label="Close">×</button>
+      <img id="gallery-image" alt="">
+      <div class="gallery-meta">
+        <p id="gallery-caption"></p>
+        <p id="gallery-count"></p>
+      </div>
+      <button type="button" class="gallery-hit gallery-hit--prev" id="gallery-prev" aria-label="Previous">‹</button>
+      <button type="button" class="gallery-hit gallery-hit--next" id="gallery-next" aria-label="Next">›</button>
+      <div class="gallery-thumbs" id="gallery-thumbs" aria-label="Photo strip"></div>
+    </div>
+  </dialog>
+  <script type="application/json" id="gallery-sources">{% block gallery_sources %}{{ property.gallery | tojson }}{% endblock %}</script>
+  <script src="/static/js/theme.js?v=nav43"></script>
+  <script src="/static/js/gallery.js"></script>
+  <script src="/static/js/stay.js?v=nav13"></script>
+</body>
+</html>

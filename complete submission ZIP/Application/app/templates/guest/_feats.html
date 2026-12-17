@@ -1,0 +1,8 @@
+{% macro feat(icon, label) -%}
+<li class="feat">
+  <svg class="feat__ico" aria-hidden="true" focusable="false">
+    <use href="#amenity-{{ icon }}"></use>
+  </svg>
+  {{ label }}
+</li>
+{%- endmacro %}

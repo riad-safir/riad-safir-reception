@@ -1,0 +1,47 @@
+{% from "guest/_feats.html" import feat %}
+<dialog class="sheet" id="room-{{ room.slug }}">
+  <form method="dialog" class="sheet__top">
+    <button type="submit" class="sheet__close" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </form>
+  <div class="sheet__body">
+    <div class="sheet__photos">
+      {% for p in room.photos[:4] %}
+      <button type="button" data-gallery-open data-gallery-src="{{ p.src }}" data-gallery-label="{{ p.label }}" aria-label="{{ p.label }}">
+        <img src="{{ p.src }}" alt="" width="600" height="400" loading="lazy">
+      </button>
+      {% endfor %}
+    </div>
+    <h2 class="sheet__title">{{ room.label }}</h2>
+    <p class="sheet__price">{{ room.nightly_rate_mad|money }} MAD / night</p>
+    {% if room.detail %}
+    <div class="sheet__copy">
+      {% for para in room.detail %}
+      <p>{{ para }}</p>
+      {% endfor %}
+    </div>
+    {% elif room.blurb %}
+    <div class="sheet__copy">
+      <p>{{ room.blurb }}</p>
+    </div>
+    {% endif %}
+    <ul class="feats">
+      {% for icon, label in room.feats %}
+      {{ feat(icon, label) }}
+      {% endfor %}
+    </ul>
+    {% if room.notes %}
+    <div class="sheet__notes">
+      <h3>Good to know</h3>
+      <ul>
+        {% for note in room.notes %}
+        <li>{{ note }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</dialog>
