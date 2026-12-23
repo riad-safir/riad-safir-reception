@@ -58,7 +58,7 @@ def booking_token(res_id) -> str:
 
 
 def booking_token_ok(res_id, token) -> bool:
-    return bool(token) and hmac.compare_digest(booking_token(res_id), token)
+    return bool(token) and hmac.compare_digest(booking_token(res_id).encode(), token.encode())
 
 
 def booking_url(res_id) -> str:
@@ -71,7 +71,7 @@ def message_sig(text) -> str:
 
 
 def message_ok(text, sig) -> bool:
-    return bool(text) and bool(sig) and hmac.compare_digest(message_sig(text), sig)
+    return bool(text) and bool(sig) and hmac.compare_digest(message_sig(text).encode(), sig.encode())
 
 
 def money(value):
@@ -248,6 +248,10 @@ def parse_amount(value, label="the amount in MAD"):
         raise ValueError(f"Enter {label}.")
     if not amount.is_finite():  # Decimal happily takes 'NaN' and 'Infinity'
         raise ValueError(f"Enter {label}.")
+    parts = amount.as_tuple()
+    extra_places = -parts.exponent - 2
+    if extra_places > 0 and any(parts.digits[-extra_places:]):
+        raise ValueError(f"Enter {label} to the nearest centime.")
     return amount
 
 
@@ -324,6 +328,8 @@ def save_payment(conn, res_id, amount_mad, method, form):
             raise ValueError("Card last 4 digits must be exactly 4 numbers.")
         if not re.fullmatch(r"[A-Z0-9]{6,12}", auth):
             raise ValueError("The authorisation code is 6 to 12 capital letters or digits.")
+        if conn.execute(q.CARD_RECEIPT_EXISTS, (res_id, brand, last4, auth)).fetchone():
+            raise ValueError("This card authorization is already recorded for this booking.")
         conn.execute(q.ADD_CARD, (payment_id, brand, last4, auth))
     elif method == "CASH":
         currency = (form.get("currency_code") or "MAD").upper()

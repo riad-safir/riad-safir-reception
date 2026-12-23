@@ -133,14 +133,16 @@ def booking_detail(request: Request, res_id: int):
 
 @router.post("/reservations/{res_id}/payments")
 async def add_payment(request: Request, res_id: int):
-    if not find_booking(res_id):
+    if not 0 < res_id <= MAX_ID:
         return go("/host/reservations")
     form = await request.form()
     try:
         amount = parse_amount(form.get("amount_mad"))
         with db.transaction() as conn:
             # lock first, then read the balance, so two desks cannot take the same money
-            conn.execute(q.LOCK_BOOKING, (res_id,))
+            conn.execute(q.LOCK_WRITES)
+            if not conn.execute(q.LOCK_BOOKING, (res_id,)).fetchone():
+                return go("/host/reservations")
             booking = conn.execute(q.BOOKING, (res_id,)).fetchone()
             if booking["status"] in ("checked-out", "cancelled"):
                 raise ValueError("This stay is closed so it takes no new payments.")
@@ -207,6 +209,10 @@ async def new_booking(request: Request):
     pairs = [(to_int(r), to_int(n)) for r, n in zip(form.getlist("room_ids"), form.getlist("guest_counts"))
              if to_int(r) is not None]
     try:
+        slots = form.getlist("room_ids")
+        counts = form.getlist("guest_counts")
+        if len(slots) != len(counts) or any(r and to_int(r) is None for r in slots):
+            raise ValueError("Select a valid room and guest count for every room.")
         guest_id = to_int(form.get("guest_id"))
         if guest_id is None:
             raise ValueError("Pick a guest first.")

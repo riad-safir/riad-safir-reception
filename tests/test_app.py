@@ -203,7 +203,10 @@ def test_same_room_twice_in_one_checkout_counts_once(client, day):
 
 
 def test_room_already_taken(client, day):
-    r = client.post("/checkout", data=checkout_form(day, email="other.guest@gmail.com"))
+    form = checkout_form(day, check_in=d(day, 271), check_out=d(day, 273))
+    assert client.post("/checkout", data=form, follow_redirects=False).status_code == 303
+    form["email"] = "other.guest@example.com"
+    r = client.post("/checkout", data=form)
     assert "already taken" in r.text
 
 
@@ -367,7 +370,76 @@ def test_report_bad_date_reads_plainly(desk):
     assert "Enter the start date as a real date" in desk.get("/host/report?start=junk").text
 
 
-def test_overpaid_booking_shows_credit():
+def test_overpaid_booking_shows_credit(client):
     from app import db
-    row = db.one_row("SELECT credit_mad FROM reservation_balance WHERE res_id = 1")
-    assert row["credit_mad"] == 0
+    with db.transaction() as conn:
+        payment = conn.execute("INSERT INTO payment(res_id,amount_mad,payment_method) VALUES(1,15,'CASH') RETURNING payment_id").fetchone()
+        conn.execute("INSERT INTO cash_payment VALUES(%s,'MAD',15,'R-CREDIT')", (payment["payment_id"],))
+    assert db.one_row("SELECT credit_mad FROM reservation_balance WHERE res_id=1")["credit_mad"] == 15
+
+@pytest.mark.parametrize("path", ["/booking/158?k=é", "/host/reservations/158?error=test&s=é"])
+def test_non_ascii_signature_is_rejected_cleanly(desk, path):
+    assert desk.get(path).status_code == 200
+
+
+def test_duplicate_card_receipt(desk):
+    from app import db
+    form = {"amount_mad": "10", "payment_method": "CARD", "card_brand": "Visa",
+            "card_last4": "1234", "auth_code": "SAME42"}
+    url = "/host/reservations/159/payments"
+    assert desk.post(url, data=form, follow_redirects=False).headers["location"].endswith("saved=payment")
+    assert "already recorded" in desk.post(url, data=form).text
+    assert db.one_row("SELECT count(*) AS n FROM card_payment WHERE auth_code='SAME42'")["n"] == 1
+
+
+def test_fractional_centime_is_rejected(desk):
+    form = {"amount_mad": "10.005", "payment_method": "CASH", "receipt_no": "R-PRECISION"}
+    assert "nearest centime" in desk.post("/host/reservations/159/payments", data=form).text
+
+
+def test_incomplete_room_selections_are_atomic(desk, day):
+    from app import db
+    count = "SELECT count(*) AS n FROM reservation"
+    before = db.one_row(count)
+    form = {"guest_id": "1", "check_in_date": d(day, 200), "check_out_date": d(day, 201),
+            "channel": "Phone", "room_ids": ["1", "2"], "guest_counts": ["1"]}
+    assert "every room" in desk.post("/host/new", data=form).text
+    guest = checkout_form(day, room_ids=["8", "999999"], guest_counts=["1", "1"])
+    assert "every room" in desk.post("/checkout", data=guest).text
+    assert db.one_row(count) == before
+
+
+def test_future_only_category_stays_off_sale(client):
+    from app import db
+    with db.transaction() as conn:
+        category = conn.execute("INSERT INTO room_type(type_name,bed_config,max_occupancy) VALUES('Future-only suite','king',2) RETURNING room_type_id").fetchone()["room_type_id"]
+        conn.execute("INSERT INTO room(room_no,room_type_id) VALUES('FUTURE',%s)", (category,))
+        conn.execute("INSERT INTO room_rate VALUES(%s,CURRENT_DATE+30,100)", (category,))
+    page = client.get("/")
+    assert page.status_code == 200 and "Future-only suite" not in page.text
+
+def test_second_desk_reads_balance_after_first_payment(desk, fresh_db):
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+    import psycopg
+
+    form = {"amount_mad": "1500", "payment_method": "CASH", "receipt_no": "R-SECOND"}
+    # Use a fresh booking so this test works independently of module test order.
+    with psycopg.connect(fresh_db) as conn:
+        booking = conn.execute("INSERT INTO reservation(guest_id,check_in_date,check_out_date,channel) VALUES(1,CURRENT_DATE+300,CURRENT_DATE+303,'Phone') RETURNING res_id").fetchone()[0]
+        conn.execute("INSERT INTO room_reservation(res_id,room_id,num_guests) VALUES(%s,7,1)", (booking,))
+    with psycopg.connect(fresh_db) as conn:
+        pid = conn.execute("INSERT INTO payment(res_id,amount_mad,payment_method) VALUES(%s,1500,'CASH') RETURNING payment_id", (booking,)).fetchone()[0]
+        conn.execute("INSERT INTO cash_payment VALUES(%s,'MAD',1500,'R-FIRST')", (pid,))
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            response = pool.submit(desk.post, f"/host/reservations/{booking}/payments", data=form)
+            try:
+                deadline = time.monotonic() + 5
+                while not conn.execute("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))").fetchone()[0]:
+                    assert time.monotonic() < deadline, "Second desk did not wait"
+                    time.sleep(.01)
+            finally:
+                conn.commit()
+            assert "more than" in response.result(timeout=5).text
+    with psycopg.connect(fresh_db) as conn:
+        assert conn.execute("SELECT count(*) FROM payment WHERE res_id=%s", (booking,)).fetchone()[0] == 1

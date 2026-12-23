@@ -1,6 +1,8 @@
 <form class="book" id="book-form" action="/rooms" method="get" aria-label="Check availability">
   <div class="book__head">
+    {% if lowest_rate is not none %}
     <p class="book__price"><span>from</span> <strong>{{ lowest_rate|round|int }}</strong> MAD <span>/ night</span></p>
+    {% else %}<p>No rooms are currently priced for booking.</p>{% endif %}
     <p class="book__note">Breakfast included. 30% deposit.</p>
   </div>
   <label>

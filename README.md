@@ -29,7 +29,7 @@ You need PostgreSQL 14 or later and Python 3.11 or later.
 
 Settings, all optional except the database: `DATABASE_URL` (or the usual `PG*` variables), `MYRIAD_SECRET` (keeps desk logins and booking links valid across restarts), `HOST_PIN` (desk code, default `safir`), `MYRIAD_HTTPS=1` (secure cookie behind https), `MYRIAD_POOL_SIZE` (default 10). `GET /health` answers `{"status": "ok"}` when the app can reach PostgreSQL.
 
-Tests: `pip install -r requirements-dev.txt`, then `pytest` in this folder. Each test file makes its own throwaway database from `schema.sql` and `data.sql` and drops it after, so the user you connect with needs CREATEDB. 151 tests: every rule broken on purpose (62 must be refused, each for its own named reason, and 6 legal cases must pass), two desks racing for one room, and the app driven end to end with junk input. `queries/` has the four report queries for pgAdmin. `tools/make_data.py` rebuilds `data.sql` byte for byte. `screenshots/` and the one-page `README.pdf` show every screen, taken in order on one database.
+Tests: `pip install -r requirements-dev.txt`, then `pytest` in this folder. Each test file makes its own throwaway database from `schema.sql` and `data.sql` and drops it after, so the user you connect with needs CREATEDB. The suite covers every rule broken on purpose (62 must be refused, each for its own named reason, and 6 legal cases must pass), two desks racing for one room, and the app driven end to end with junk input. `queries/` has the four report queries for pgAdmin. `tools/make_data.py` rebuilds `data.sql` byte for byte. `screenshots/` and the one-page `README_onepage.pdf` show every screen, taken in order on one database.
 
 ## Screens and the tables they use
 
@@ -53,3 +53,5 @@ Tests: `pip install -r requirements-dev.txt`, then `pytest` in this folder. Each
 ## AI use
 
 We used Claude (Anthropic) to help with the code and to refine the wording of our text. All results and design decisions are our own.
+
+Database writes that affect booking rules serialize on a single internal PostgreSQL row, following PR #7. A stale repeatable-read writer receives a serialization error and must retry the entire transaction. This trades write concurrency for consistency at a single riad. The added tests cover overlapping writers, receipt retries, payment precision and incomplete bookings.
