@@ -69,7 +69,7 @@
     <h2 class="receipt-card__h">Rooms</h2>
     <ul class="receipt-list">
       {% for r in rooms %}
-      <li>{{ r.room_no }}, {{ r.num_guests }} guest{{ 's' if r.num_guests != 1 else '' }}, {{ r.agreed_rate_mad|money }} MAD / night</li>
+      <li>{{ r.type_name }} {{ r.room_no }}, {{ r.num_guests }} guest{{ 's' if r.num_guests != 1 else '' }}, {{ r.agreed_rate_mad|money }} MAD / night</li>
       {% endfor %}
     </ul>
 
@@ -77,7 +77,7 @@
     <h2 class="receipt-card__h">Payments</h2>
     <ul class="receipt-list">
       {% for p in payments %}
-      <li>{{ p.payment_date|pretty_date }}, {{ p.payment_method }}, {{ p.amount_mad|money }} MAD</li>
+      <li>{{ p.payment_date|pretty_date }}, {% if p.card_brand %}{{ p.card_brand }} card ending {{ p.card_last4 }}{% else %}{{ p.payment_method|lower }}{% endif %}, {{ p.amount_mad|money }} MAD</li>
       {% endfor %}
     </ul>
     {% endif %}

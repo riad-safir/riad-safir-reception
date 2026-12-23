@@ -279,3 +279,6 @@ html[data-theme="dark"] .room-row__deal { color: #6dcea0 !important; }
 .space-sm { margin-top: 0.5rem; }
 .space-md { margin-top: 0.75rem; }
 .space-lg { margin-top: 1rem; }
+
+/* search results show one room per line */
+#room-pick-form .room-list { grid-template-columns: 1fr; }

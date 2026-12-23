@@ -27,17 +27,23 @@
           <dt>Balance due</dt>
           <dd>{{ booking.balance_due_mad|money }} MAD</dd>
         </div>
+        {% if booking.credit_mad > 0 %}
+        <div>
+          <dt>Credit</dt>
+          <dd>{{ booking.credit_mad|money }} MAD</dd>
+        </div>
+        {% endif %}
       </dl>
       <p class="muted small hint">
         {% if booking.status == 'pending' %}
-        Take the deposit (about {{ booking.deposit_required_mad|money }} MAD) then confirm.
-        {% if booking.hold_expired %}
-        The hold ran out and the room is free for others again
-        {% elif booking.hold_until %}
-        Room held until {{ booking.hold_until|hold_time }}
-        {% endif %}
-        {% elif booking.status == 'confirmed' %}
+        {% if booking.paid_mad >= booking.deposit_mad %}Deposit paid. Confirm the booking.
+        {% else %}Take the deposit ({{ booking.deposit_mad|money }} MAD) then confirm.{% endif %}
+        {% if booking.hold_expired %}The hold ran out and the room is free for others again.
+        {% elif booking.hold_until %}Room held until {{ booking.hold_until|hold_time }}.{% endif %}
+        {% elif booking.status == 'confirmed' and booking.balance_due_mad > 0 %}
         Collect {{ booking.balance_due_mad|money }} MAD then check the guest in.
+        {% elif booking.status == 'confirmed' %}
+        Fully paid. Check the guest in on arrival.
         {% elif booking.status == 'checked-in' %}
         Guest is in house. Check out when they leave.
         {% elif booking.status == 'checked-out' %}
@@ -57,12 +63,14 @@
           <div><dt>Guest</dt><dd>{{ booking.guest_name }}</dd></div>
           <div><dt>Check in</dt><dd>{{ booking.check_in_date|pretty_date }}</dd></div>
           <div><dt>Check out</dt><dd>{{ booking.check_out_date|pretty_date }}</dd></div>
-          <div><dt>Deposit needed</dt><dd>{{ booking.deposit_required_mad|money }} MAD</dd></div>
+          <div><dt>Deposit needed</dt><dd>{{ booking.deposit_mad|money }} MAD</dd></div>
+          <div><dt>Channel</dt><dd>{{ booking.channel }}</dd></div>
+          {% if booking.special_requests %}<div><dt>Request</dt><dd>{{ booking.special_requests }}</dd></div>{% endif %}
         </dl>
         <h2 class="sub">Rooms</h2>
         <ul class="plain">
           {% for r in rooms %}
-          <li>{{ r.room_no }}, {{ r.num_guests }} guest{{ 's' if r.num_guests != 1 else '' }}, {{ r.agreed_rate_mad|money }} MAD / night</li>
+          <li>{{ r.room_no }} {{ r.type_name }}, {{ r.num_guests }} guest{{ 's' if r.num_guests != 1 else '' }}, {{ r.agreed_rate_mad|money }} MAD / night</li>
           {% else %}
           <li class="muted">No rooms</li>
           {% endfor %}
@@ -76,10 +84,10 @@
         <ul class="plain">
           {% for p in payments %}
           <li>
-            #{{ p.payment_id }}, {{ p.payment_date|pretty_date }}, {{ p.payment_method }}, {{ p.amount_mad|money }} MAD
-            {% if p.currency_code and p.currency_code != 'MAD' and p.amount_in_currency %}
-            ({{ p.amount_in_currency|money }} {{ p.currency_code }} cash)
-            {% endif %}
+            #{{ p.payment_id }}, {{ p.payment_date|pretty_date }}, {{ p.amount_mad|money }} MAD,
+            {% if p.payment_method == 'CARD' %}{{ p.card_brand }} card ending {{ p.card_last4 }}
+            {% elif p.payment_method == 'CASH' %}cash{% if p.currency_code == 'EUR' %} ({{ p.amount_in_currency|money }} EUR){% endif %}, receipt {{ p.receipt_no }}
+            {% else %}transfer from {{ p.bank_name }}, ref {{ p.transfer_ref }}{% endif %}
           </li>
           {% else %}
           <li class="muted">None yet</li>
@@ -97,9 +105,9 @@
             {% elif s == 'checked-in' %}
             <button class="btn btn-sm" type="submit">Check in guest</button>
             {% elif s == 'checked-out' %}
-            <button class="btn btn-sm" type="submit">Check out guest</button>
+            <button class="btn btn-sm" type="submit" onclick="return confirm('Check this guest out? This cannot be undone.')">Check out guest</button>
             {% elif s == 'cancelled' %}
-            <button class="btn btn-danger btn-sm" type="submit">Cancel</button>
+            <button class="btn btn-danger btn-sm" type="submit" onclick="return confirm('Cancel booking {{ booking.res_id }}? This cannot be undone.')">Cancel</button>
             {% else %}
             <button class="btn btn-ghost btn-sm" type="submit">{{ s }}</button>
             {% endif %}
@@ -111,6 +119,8 @@
     </section>
   </div>
 
+  {% if booking.status not in ('checked-out', 'cancelled') and booking.balance_due_mad > 0 %}
   {% include "host/_payment_form.html" %}
+  {% endif %}
 </div>
 {% endblock %}

@@ -13,7 +13,7 @@
       <h1 class="serif-title">Enter your details</h1>
       <p class="muted space-sm">{{ check_in|stay_span(check_out) }}, {{ nights }} night{{ 's' if nights != 1 else '' }}</p>
     </div>
-    <a class="link" href="/rooms?check_in={{ check_in }}&check_out={{ check_out }}">Change rooms</a>
+    <a class="link" href="/rooms?check_in={{ check_in }}&check_out={{ check_out }}{% if guests %}&guests={{ guests }}{% endif %}">Change rooms</a>
   </div>
 
   <div class="checkout-grid">
@@ -42,7 +42,15 @@
           {% include "guest/_phone_field.html" %}
           <label class="span-all">
             <span>ID / passport</span>
-            <input class="field" name="id_doc_number" minlength="4" maxlength="40" pattern="[A-Za-z0-9\- ]{4,40}" required placeholder="AB123456" value="{{ form.id_doc_number or '' }}">
+            <input class="field" name="id_doc_number" minlength="4" maxlength="24" pattern="[A-Za-z0-9\- ]{5,24}" required placeholder="BE712345" value="{{ form.id_doc_number or '' }}">
+          </label>
+          <label>
+            <span>Nationality <em class="muted">optional</em></span>
+            <input class="field" name="nationality" maxlength="40" autocomplete="off" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" title="Letters only" placeholder="Moroccan" value="{{ form.nationality or '' }}">
+          </label>
+          <label>
+            <span>Home city <em class="muted">optional</em></span>
+            <input class="field" name="city" maxlength="60" autocomplete="address-level2" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" title="Letters only" placeholder="Casablanca" value="{{ form.city or '' }}">
           </label>
         </div>
       </section>
@@ -53,7 +61,7 @@
           {% for r in rooms %}
           <label>
             <span>{{ r.type_name }}, {{ r.room_no }} (max {{ r.max_occupancy }})</span>
-            <input class="field" type="number" name="guest_counts" min="1" max="{{ r.max_occupancy }}" value="{{ r.people }}" required>
+            <input class="field" type="number" name="guest_counts" min="1" max="{{ r.max_occupancy }}" value="{{ r.people if r.people is not none else '' }}" required>
           </label>
           {% endfor %}
         </div>
@@ -72,19 +80,16 @@
             <span>Card brand</span>
             <select class="field" name="card_brand" required>
               {% for b in card_brands %}
-              <option value="{{ b.brand_name }}" {% if form.card_brand == b.brand_name %}selected{% endif %}>{{ b.brand_name }}</option>
+              <option value="{{ b }}" {% if form.card_brand == b %}selected{% endif %}>{{ b }}</option>
               {% endfor %}
             </select>
           </label>
-          <label>
-            <span>Last 4 digits</span>
-            <input class="field" name="card_last4" maxlength="4" pattern="[0-9]{4}" required placeholder="4242" value="{{ form.card_last4 or '' }}">
-          </label>
-          <label>
-            <span>Auth code</span>
-            <input class="field" name="auth_code" maxlength="40" pattern="[A-Za-z0-9\-]{4,40}" required placeholder="AUTH-7781" value="{{ form.auth_code or '' }}">
+          <label class="span-all">
+            <span>Card number</span>
+            <input class="field" name="card_number" inputmode="numeric" autocomplete="cc-number" maxlength="23" pattern="[0-9 \-]{13,23}" required placeholder="4242 4242 4242 4242">
           </label>
         </div>
+        <p class="muted small space-md">Demo checkout. No money moves and we keep only the last 4 digits.</p>
         <button class="btn btn-brand wide space-top" type="submit">Confirm and pay deposit</button>
       </section>
     </form>
@@ -99,8 +104,8 @@
           {% for r in rooms %}
           <div class="rate"><dt>{{ r.type_name }}, {{ r.room_no }}</dt><dd class="price">{{ r.nightly_rate_mad|money }} MAD</dd></div>
           {% endfor %}
-          <div class="rate"><dt>Check-in</dt><dd class="price">{{ check_in }}</dd></div>
-          <div class="rate"><dt>Check-out</dt><dd class="price">{{ check_out }}</dd></div>
+          <div class="rate"><dt>Check-in</dt><dd class="price">{{ check_in|pretty_date }}</dd></div>
+          <div class="rate"><dt>Check-out</dt><dd class="price">{{ check_out|pretty_date }}</dd></div>
           <div class="rate"><dt>Nights</dt><dd class="price">{{ nights }}</dd></div>
           <div class="rate"><dt>Deposit now</dt><dd class="price"><strong>{{ deposit_mad|money }} MAD</strong></dd></div>
           <div class="rate"><dt>Stay total</dt><dd class="price"><strong>{{ total_mad|money }} MAD</strong></dd></div>

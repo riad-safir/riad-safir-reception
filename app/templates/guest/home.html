@@ -18,7 +18,7 @@
 
   <ul class="facts feats" aria-label="Property highlights">
     {{ feat("pin", property.distance) }}
-    {{ feat("price", "from 720 MAD") }}
+    {{ feat("price", "Breakfast included") }}
     {{ feat("pool", "Pool") }}
     {{ feat("hammam", "Hammam") }}
     {{ feat("wifi", "WiFi") }}
@@ -46,7 +46,7 @@
             {{ feat(icon, label) }}
             {% endfor %}
           </ul>
-          <p class="room__price">{{ t.nightly_rate_mad|money }} MAD</p>
+          <p class="room__price">{{ t.nightly_rate_mad|money }} MAD <span class="muted">/ night</span></p>
           {% if t.slug %}
           <button type="button" class="room__more" onclick="document.getElementById('room-{{ t.slug }}').showModal()">See room</button>
           {% endif %}

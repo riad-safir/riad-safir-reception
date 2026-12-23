@@ -6,10 +6,16 @@
 <div class="desk-head">
   <div>
     <h1>Bookings</h1>
-    <p>Open a stay to take payment or move the status.</p>
+    <p>Open a stay to take a payment or move its status.</p>
   </div>
   <a class="btn" href="/host/new">New booking</a>
 </div>
+
+<nav class="tabs" aria-label="Filter by status">
+  {% for key, label in [('open', 'Open'), ('pending', 'Pending'), ('confirmed', 'Confirmed'), ('checked-in', 'In house'), ('checked-out', 'Finished'), ('cancelled', 'Cancelled'), ('all', 'All')] %}
+  <a href="/host/reservations?status={{ key }}" {% if status == key %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
 
 <section class="card">
   <table>
@@ -17,6 +23,7 @@
       <tr>
         <th>Guest</th>
         <th>Dates</th>
+        <th>Channel</th>
         <th>Status</th>
         <th class="num">Charge</th>
         <th class="num">Paid</th>
@@ -32,22 +39,21 @@
           <span class="muted small">#{{ r.res_id }}</span>
         </td>
         <td>{{ r.check_in_date|stay_span(r.check_out_date) }}</td>
+        <td>{{ r.channel }}</td>
         <td>{{ status_pill(r.status, r.hold_expired) }}</td>
-        <td class="num">{{ r.charge_mad|money }} MAD</td>
-        <td class="num">{{ r.paid_mad|money }} MAD</td>
+        <td class="num">{{ r.charge_mad|money }}</td>
+        <td class="num">{{ r.paid_mad|money }}</td>
         <td class="num">
-          {% if r.balance_due_mad and r.balance_due_mad > 0 %}
-          {{ r.balance_due_mad|money }} MAD
-          {% else %}
-          <span class="muted">Settled</span>
-          {% endif %}
+          {% if r.status == 'cancelled' %}<span class="muted">Not due</span>
+          {% elif r.balance_due_mad > 0 %}{{ r.balance_due_mad|money }}{% else %}<span class="muted">Settled</span>{% endif %}
         </td>
         <td><a class="link" href="/host/reservations/{{ r.res_id }}">Open</a></td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="muted">No bookings yet.</td></tr>
+      <tr><td colspan="8" class="muted">No bookings here.</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </section>
+<p class="muted small">{{ rows|length }} booking{{ 's' if rows|length != 1 else '' }}. Amounts in MAD.</p>
 {% endblock %}

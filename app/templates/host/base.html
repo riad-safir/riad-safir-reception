@@ -45,6 +45,7 @@
         <a href="/host/reservations" {% if request.url.path.startswith('/host/reservations') %}aria-current="page"{% endif %}>Bookings</a>
         <a href="/host/availability" {% if request.url.path.startswith('/host/availability') %}aria-current="page"{% endif %}>Free rooms</a>
         <a href="/host/new" {% if request.url.path.startswith('/host/new') %}aria-current="page"{% endif %}>New booking</a>
+        <a href="/host/report" {% if request.url.path.startswith('/host/report') %}aria-current="page"{% endif %}>Report</a>
       </nav>
     </aside>
 
@@ -56,6 +57,8 @@
       <main>
         {% if error %}
         <p class="note">{{ error }}</p>
+        {% elif saved %}
+        <p class="note note-ok">{% if saved == 'payment' %}Payment saved.{% elif saved == 'status' %}Status updated.{% else %}Booking saved as pending. Take the deposit, then confirm.{% endif %}</p>
         {% endif %}
         {% block content %}{% endblock %}
       </main>

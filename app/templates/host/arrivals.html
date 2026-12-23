@@ -15,7 +15,10 @@
     <thead>
       <tr>
         <th>Guest</th>
+        <th>Phone</th>
         <th>Rooms</th>
+        <th>People</th>
+        <th>Request</th>
         <th class="num">Still due</th>
         <th></th>
       </tr>
@@ -27,7 +30,10 @@
           <span class="who">{{ a.guest_name }}</span>
           <span class="muted small">#{{ a.res_id }}</span>
         </td>
+        <td>{{ a.phone or '' }}</td>
         <td>{{ a.room_nos }}</td>
+        <td>{{ a.people }}</td>
+        <td class="muted small">{{ a.special_requests or '' }}</td>
         <td class="num">
           {% if a.balance_due_mad and a.balance_due_mad > 0 %}
           {{ a.balance_due_mad|money }} MAD

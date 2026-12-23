@@ -36,6 +36,7 @@
   <form method="get" action="/checkout" id="room-pick-form" class="space-top">
     <input type="hidden" name="check_in" value="{{ check_in }}">
     <input type="hidden" name="check_out" value="{{ check_out }}">
+    <input type="hidden" name="guests" value="{{ guests }}">
     <div class="room-list">
       {% for r in rooms %}
       <article class="room-row">
@@ -58,7 +59,7 @@
           {% endif %}
           <p class="room-row__deal">30% deposit now. Rest at the riad.</p>
           <label class="room-row__pick space-lg">
-            <input type="checkbox" name="room_id" value="{{ r.room_id }}" data-room-pick>
+            <input type="checkbox" name="room_id" value="{{ r.room_id }}" data-sleeps="{{ r.max_occupancy }}" data-room-pick>
             Select this room
           </label>
         </div>
@@ -91,12 +92,20 @@
       var status = document.getElementById("pick-status");
       var btn = document.getElementById("pick-continue");
 
+      var guests = {{ guests }};
+
       function sync() {
-        var n = form.querySelectorAll('input[name="room_id"]:checked').length;
-        btn.disabled = n === 0;
-        status.textContent = n === 0
-          ? "Select one or more rooms to continue"
-          : (n + " room" + (n === 1 ? "" : "s") + " selected");
+        var picked = form.querySelectorAll('input[name="room_id"]:checked');
+        var beds = 0;
+        picked.forEach(function (box) { beds += Number(box.dataset.sleeps); });
+        btn.disabled = picked.length === 0 || beds < guests;
+        if (picked.length === 0) {
+          status.textContent = "Select one or more rooms to continue";
+        } else if (beds < guests) {
+          status.textContent = "These rooms sleep " + beds + ". Pick more rooms for " + guests + " guests";
+        } else {
+          status.textContent = picked.length + " room" + (picked.length === 1 ? "" : "s") + " selected";
+        }
       }
 
       form.addEventListener("change", sync);

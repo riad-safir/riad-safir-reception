@@ -1,6 +1,6 @@
 <form class="book" id="book-form" action="/rooms" method="get" aria-label="Check availability">
   <div class="book__head">
-    <p class="book__price"><strong>720</strong> MAD <span>/ night</span></p>
+    <p class="book__price"><span>from</span> <strong>{{ lowest_rate|round|int }}</strong> MAD <span>/ night</span></p>
     <p class="book__note">Breakfast included. 30% deposit.</p>
   </div>
   <label>
