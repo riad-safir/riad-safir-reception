@@ -512,6 +512,15 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM room_rate WHERE room_type_id = p_type) THEN
         RAISE EXCEPTION 'Room type % needs at least one rate.', p_type;            -- R6
     END IF;
+    IF EXISTS (
+        SELECT 1 FROM room_reservation rr
+        JOIN room rm USING (room_id)
+        JOIN reservation b USING (res_id)
+        WHERE rm.room_type_id = p_type
+          AND rate_for_date(p_type, b.booking_date) IS NULL
+    ) THEN
+        RAISE EXCEPTION 'Room type % needs a rate covering each booking date.', p_type;
+    END IF;
     IF EXISTS (SELECT 1
                FROM room_reservation rr
                JOIN room r      ON r.room_id = rr.room_id
@@ -544,3 +553,41 @@ CREATE INDEX booking_by_guest    ON reservation (guest_id);
 CREATE INDEX booking_by_arrival  ON reservation (check_in_date);
 CREATE INDEX line_by_room        ON room_reservation (room_id);
 CREATE INDEX payment_by_booking  ON payment (res_id);
+
+-- Serialize related writes before any row is changed. Updating a real row
+-- also forces stale repeatable-read writers to retry (the Part 6 PR #7 gate).
+CREATE SCHEMA IF NOT EXISTS myriad_internal;
+CREATE TABLE IF NOT EXISTS myriad_internal.write_gate (
+    singleton boolean PRIMARY KEY CHECK (singleton)
+);
+INSERT INTO myriad_internal.write_gate VALUES (true) ON CONFLICT DO NOTHING;
+
+CREATE FUNCTION lock_booking_writes() RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS $$
+    UPDATE myriad_internal.write_gate SET singleton = true WHERE singleton;
+$$;
+
+CREATE FUNCTION gate_booking_statement() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+    IF TG_OP = 'TRUNCATE' THEN
+        RAISE EXCEPTION 'Use DELETE so related records can be checked.';
+    END IF;
+    PERFORM public.lock_booking_writes();
+    RETURN NULL;
+END;
+$$;
+
+DO $$
+DECLARE
+    relation name;
+BEGIN
+    FOREACH relation IN ARRAY ARRAY['guest', 'reservation', 'room_reservation',
+        'room_type', 'room', 'room_rate', 'payment', 'card_payment',
+        'cash_payment', 'transfer_payment']
+    LOOP
+        EXECUTE format('CREATE TRIGGER gate_writes BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE
+                        ON public.%I FOR EACH STATEMENT EXECUTE FUNCTION public.gate_booking_statement()', relation);
+    END LOOP;
+END;
+$$;

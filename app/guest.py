@@ -79,7 +79,7 @@ def guest_home(request: Request):
     types = with_type_info(db.all_rows(q.ROOM_TYPES))
     return render(request, "guest/home.html", today=t, check_in=str(t),
                   check_out=str(t + timedelta(days=1)), room_types=types,
-                  lowest_rate=min(r["nightly_rate_mad"] for r in types))
+                  lowest_rate=min((r["nightly_rate_mad"] for r in types), default=None))
 
 
 @router.get("/rooms", response_class=HTMLResponse)
@@ -106,10 +106,10 @@ def guest_checkout_get(request: Request):
     except ValueError:
         return go("/")
 
-    room_ids = [i for i in (to_int(v) for v in request.query_params.getlist("room_id")) if i is not None]
+    room_ids = list(dict.fromkeys(to_int(v) for v in request.query_params.getlist("room_id")))
     nights = stay_nights(check_in, check_out)
-    rooms = picked_rooms(list(dict.fromkeys(room_ids)), nights)
-    if not rooms:
+    rooms = picked_rooms([i for i in room_ids if i is not None], nights)
+    if not rooms or len(rooms) != len(room_ids):
         return go(f"/rooms?check_in={check_in}&check_out={check_out}")
     guests = to_int(request.query_params.get("guests"))
     error = None
@@ -142,6 +142,8 @@ async def guest_checkout_post(request: Request):
     keep = {k: str(v) for k, v in form.items() if k != "card_number"}  # never echo a card number back
 
     try:
+        if None in room_ids or len(rooms) != len(picks) or len(counts) != len(room_ids):
+            raise ValueError("Select a valid room and guest count for every room.")
         amount = parse_amount(form.get("amount_mad"), "the deposit amount in MAD")
         total = sum(r["stay_total_mad"] for r in rooms)
         if amount < deposit_for(total):

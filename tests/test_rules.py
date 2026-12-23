@@ -233,20 +233,24 @@ def test_good_case_goes_through(conn, sql):
     with pytest.raises(Rollback):
         with conn.transaction():
             conn.execute(sql)
+            conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
             raise Rollback
 
 
-def race_once(dsn):
+def race_once(dsn, repeatable_read=False):
     barrier, outcome = threading.Barrier(2), []
 
     def desk():
         with psycopg.connect(dsn) as c:
             try:
+                if repeatable_read:
+                    c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+                    c.execute('SELECT count(*) FROM room')  # establish both snapshots
+                barrier.wait(timeout=10)
                 res_id = c.execute("""INSERT INTO reservation (guest_id, check_in_date, check_out_date, channel, hold_until)
                                       VALUES (5, CURRENT_DATE + 60, CURRENT_DATE + 63, 'Website', now() + interval '10 minutes')
                                       RETURNING res_id""").fetchone()[0]
                 c.execute("INSERT INTO room_reservation (res_id, room_id, num_guests) VALUES (%s, 14, 1)", (res_id,))
-                barrier.wait(timeout=10)
                 c.commit()
                 outcome.append("won")
             except psycopg.Error:
@@ -266,3 +270,7 @@ def race_once(dsn):
 def test_two_desks_same_room_only_one_wins(fresh_db, round_no):
     # R5 under load where both commit at once and the advisory lock lets one through
     assert race_once(fresh_db) == ["refused", "won"]
+
+
+def test_repeatable_read_cannot_double_book(fresh_db):
+    assert race_once(fresh_db, repeatable_read=True) == ["refused", "won"]

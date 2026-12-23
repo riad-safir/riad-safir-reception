@@ -6,6 +6,7 @@ ROOM_TYPES = """
            t.has_balcony, t.description,
            rate_for_date(t.room_type_id, CURRENT_DATE) AS nightly_rate_mad
     FROM room_type t
+    WHERE rate_for_date(t.room_type_id, CURRENT_DATE) IS NOT NULL
     ORDER BY nightly_rate_mad, t.type_name
 """
 
@@ -16,7 +17,8 @@ FREE_ROOMS = """
            rate_for_date(rt.room_type_id, CURRENT_DATE) AS nightly_rate_mad
     FROM room rm
     JOIN room_type rt ON rt.room_type_id = rm.room_type_id
-    WHERE NOT EXISTS (
+    WHERE rate_for_date(rt.room_type_id, CURRENT_DATE) IS NOT NULL
+      AND NOT EXISTS (
             SELECT 1
             FROM room_reservation rr
             JOIN reservation r ON r.res_id = rr.res_id
@@ -33,7 +35,7 @@ ROOM_BY_ID = """
            rate_for_date(rt.room_type_id, CURRENT_DATE) AS nightly_rate_mad
     FROM room rm
     JOIN room_type rt ON rt.room_type_id = rm.room_type_id
-    WHERE rm.room_id = %s
+    WHERE rm.room_id = %s AND rate_for_date(rt.room_type_id, CURRENT_DATE) IS NOT NULL
 """
 
 # one booking and its money for the guest and desk pages
@@ -177,6 +179,7 @@ ADD_BOOKING = """
 ADD_ROOM_LINE = "INSERT INTO room_reservation (res_id, room_id, num_guests) VALUES (%s, %s, %s)"
 
 # a second desk waits here until the first one has saved its payment
+LOCK_WRITES = "SELECT public.lock_booking_writes()"
 LOCK_BOOKING = "SELECT 1 FROM reservation WHERE res_id = %s FOR UPDATE"
 
 ADD_PAYMENT = """
@@ -189,3 +192,8 @@ ADD_CASH = "INSERT INTO cash_payment (payment_id, currency_code, amount_in_curre
 ADD_TRANSFER = "INSERT INTO transfer_payment (payment_id, bank_name, transfer_ref) VALUES (%s, %s, %s)"
 
 SET_STATUS = "UPDATE reservation SET status = %s WHERE res_id = %s"
+
+CARD_RECEIPT_EXISTS = """
+    SELECT 1 FROM payment p JOIN card_payment c USING (payment_id)
+    WHERE p.res_id = %s AND c.card_brand = %s AND c.card_last4 = %s AND c.auth_code = %s
+"""
