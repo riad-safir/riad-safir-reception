@@ -1,0 +1,14 @@
+{% extends "guest/base.html" %}
+{% block title %}{% if crashed %}Something went wrong{% else %}Page not found{% endif %} / {{ property.name }}{% endblock %}
+{% block content %}
+<main class="flow">
+  {% if crashed %}
+  <h1 class="serif-title space-sm">Something went wrong</h1>
+  <p class="muted space-md">Nothing was saved. Please go back and try again.</p>
+  {% else %}
+  <h1 class="serif-title space-sm">Page not found</h1>
+  <p class="muted space-md">That address does not lead anywhere. Check the link or start again from the home page.</p>
+  {% endif %}
+  <a class="btn btn-brand" href="/">Back to the riad</a>
+</main>
+{% endblock %}

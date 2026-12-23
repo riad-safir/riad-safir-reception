@@ -1,0 +1,75 @@
+{% extends "host/base.html" %}
+{% block title %}Report / Riad Safir{% endblock %}
+{% block page_label %}Report{% endblock %}
+{% block content %}
+<div class="desk-head">
+  <div>
+    <h1>Room types</h1>
+    <p>Finished stays, counting only the nights inside the period: nights sold, occupancy and room revenue.</p>
+  </div>
+</div>
+
+<div class="stack">
+  <section class="card">
+    <div class="card-body">
+      <form method="get" action="/host/report">
+        <div class="fields">
+          <label>
+            <span>From</span>
+            <input type="date" name="start" value="{{ start }}" required>
+          </label>
+          <label>
+            <span>Before</span>
+            <input type="date" name="end" value="{{ end }}" required>
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Run report</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  {% if rows %}
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ start|stay_span(end) }}</h2>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Room type</th>
+          <th class="num">Rooms</th>
+          <th class="num">Nights sold</th>
+          <th>Occupancy</th>
+          <th class="num">Revenue MAD</th>
+          <th class="num">Average night MAD</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r.type_name }}</td>
+          <td class="num">{{ r.rooms }}</td>
+          <td class="num">{{ r.nights_sold }}</td>
+          <td><span class="bar" style="width: {{ ((r.occupancy_pct or 0)|float * 1.2)|round(1) }}px"></span>{{ r.occupancy_pct }}%</td>
+          <td class="num">{{ r.revenue_mad|money }}</td>
+          <td class="num">{{ r.avg_night_mad|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>All rooms</td>
+          <td class="num">{{ totals.rooms }}</td>
+          <td class="num">{{ totals.nights_sold }}</td>
+          <td></td>
+          <td class="num">{{ totals.revenue_mad|money }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

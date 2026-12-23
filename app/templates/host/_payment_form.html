@@ -6,7 +6,7 @@
       <div class="fields mt">
         <label>
           <span>Booked amount MAD</span>
-          <input type="number" step="0.01" min="0.01" max="1000000" name="amount_mad" required placeholder="900.00">
+          <input type="number" step="0.01" min="0.01" max="{{ booking.balance_due_mad }}" name="amount_mad" required placeholder="{{ booking.balance_due_mad }}">
         </label>
         <label>
           <span>Method</span>
@@ -21,7 +21,7 @@
           <select name="card_brand">
             <option value="">pick for CARD</option>
             {% for b in card_brands %}
-            <option value="{{ b.brand_name }}">{{ b.brand_name }}</option>
+            <option value="{{ b }}">{{ b }}</option>
             {% endfor %}
           </select>
         </label>
@@ -31,11 +31,11 @@
         </label>
         <label>
           <span>Auth</span>
-          <input name="auth_code" maxlength="40" pattern="[A-Za-z0-9\-]{4,40}" placeholder="AUTH7781">
+          <input name="auth_code" maxlength="12" placeholder="A7K2Q9">
         </label>
         <label>
           <span>Receipt (CASH)</span>
-          <input name="receipt_no" maxlength="40" pattern="[A-Za-z0-9\-]{3,40}" placeholder="R15">
+          <input name="receipt_no" maxlength="12" placeholder="R-1301">
         </label>
         <label>
           <span>Cash currency</span>
@@ -53,13 +53,13 @@
           <select name="bank_name">
             <option value="">pick for TRANSFER</option>
             {% for b in banks %}
-            <option value="{{ b.bank_name }}">{{ b.bank_name }}</option>
+            <option value="{{ b }}">{{ b }}</option>
             {% endfor %}
           </select>
         </label>
         <label>
           <span>Transfer ref</span>
-          <input name="transfer_ref" maxlength="80" pattern="[A-Za-z0-9\-]{4,80}" placeholder="TRX9921">
+          <input name="transfer_ref" maxlength="30" placeholder="VIR40217755">
         </label>
       </div>
       <div class="actions">

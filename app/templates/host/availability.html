@@ -12,7 +12,7 @@
 <div class="stack">
   <section class="card">
     <div class="card-body">
-      <form method="post" action="/host/availability">
+      <form method="get" action="/host/availability">
         <div class="fields">
           <label>
             <span>Check in</span>
@@ -40,6 +40,7 @@
       <thead>
         <tr>
           <th>Room</th>
+          <th>Name</th>
           <th>Type</th>
           <th>Max guests</th>
           <th class="num">Nightly MAD</th>
@@ -50,6 +51,7 @@
       {% for r in rooms %}
         <tr>
           <td>{{ r.room_no }}</td>
+          <td>{{ r.room_name }}</td>
           <td>{{ r.type_name }}</td>
           <td>{{ r.max_occupancy }}</td>
           <td class="num">{{ r.nightly_rate_mad|money }}</td>

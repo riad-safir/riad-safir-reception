@@ -18,21 +18,29 @@
             <span>Guest</span>
             <select name="guest_id" required>
               {% for g in guests %}
-              <option value="{{ g.guest_id }}">{{ g.first_name }} {{ g.last_name }}</option>
+              <option value="{{ g.guest_id }}" {% if (new_guest or form.guest_id)|string == g.guest_id|string %}selected{% endif %}>{{ g.last_name }}, {{ g.first_name }}</option>
               {% endfor %}
             </select>
           </label>
           <label>
             <span>Check in</span>
-            <input type="date" name="check_in_date" value="{{ check_in }}" required>
+            <input type="date" name="check_in_date" value="{{ check_in }}">
           </label>
           <label>
             <span>Check out</span>
-            <input type="date" name="check_out_date" value="{{ check_out }}" required>
+            <input type="date" name="check_out_date" value="{{ check_out }}">
           </label>
-          <label class="span-all">
+          <label>
             <span>Channel</span>
-            <input name="channel" value="Direct" required>
+            <select name="channel">
+              {% for c in channels %}
+              <option {% if form.channel == c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            <span>Special request</span>
+            <input name="special_requests" maxlength="200" value="{{ form.special_requests or '' }}" placeholder="Late arrival, cot...">
           </label>
         </div>
 
@@ -55,7 +63,8 @@
             </label>
             <label>
               <span>People</span>
-              <input type="number" min="1" name="guest_counts" value="1">
+              {% set n = people[i] if people and i < people|length else 1 %}
+              <input type="number" min="1" name="guest_counts" value="{{ '' if n is none else n }}">
             </label>
           </div>
           {% endfor %}
@@ -90,11 +99,15 @@
           {% endwith %}
           <label>
             <span>Nationality</span>
-            <input name="nationality" maxlength="80" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" title="Letters only">
+            <input name="nationality" maxlength="40" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' \-]*" title="Letters only">
           </label>
           <label>
-            <span>Id / passport</span>
-            <input name="id_doc_number" minlength="4" maxlength="40" pattern="[A-Za-z0-9\- ]{4,40}" title="4 to 40 letters or numbers">
+            <span>City</span>
+            <input name="city" maxlength="60" placeholder="Casablanca">
+          </label>
+          <label>
+            <span>ID / passport</span>
+            <input name="id_doc_number" maxlength="20" placeholder="BE712345">
           </label>
         </div>
         <div class="actions">

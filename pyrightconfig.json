@@ -1,7 +1,0 @@
-{
-  "include": ["app"],
-  "venvPath": ".",
-  "venv": ".venv",
-  "pythonVersion": "3.12",
-  "typeCheckingMode": "off"
-}
